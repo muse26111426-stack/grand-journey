@@ -244,6 +244,18 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
 @media (max-width:1200px){.right{display:none}.home{grid-template-columns:1fr}.rgrid{grid-template-columns:repeat(2,1fr)}.dojo{grid-template-columns:1fr}}
 #pedalBtn{position:absolute;right:22px;bottom:22px;z-index:6;padding:12px 28px;border-radius:999px;border:1px solid var(--line);background:rgba(24,19,14,.55);color:var(--ink);font:600 13px 'Noto Sans JP',sans-serif;letter-spacing:.16em;cursor:pointer;backdrop-filter:blur(8px);touch-action:none;user-select:none;-webkit-user-select:none}
 #pedalBtn.on{background:var(--gold);color:#241a08;border-color:transparent}
+
+.sfpick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sfkb{margin-top:14px;user-select:none}
+.sfkb .wk{display:flex;gap:3px}
+.sfkb .bk{display:flex;gap:3px;margin-bottom:3px}
+.sfkb button{flex:1;padding:12px 0;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font-size:12px}
+.sfkb .bk button{background:#26242c;color:#cfcbd8;padding:7px 0;font-size:10px}
+.sfkb .bk .sp{flex:1;visibility:hidden;border:none;background:none}
+.sfdots{display:flex;gap:6px;margin:8px 0}
+.sfdots i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.15);display:block}
+.sfdots i.ok{background:var(--gold)}
+.sfdots i.ng{background:#e07a5f}
 </style>
 </head>
 <body>
@@ -262,7 +274,8 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
     <button data-v="library"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>LIBRARY</button>
     <button data-v="shop"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h16l-1.5 12h-13z"/><path d="M8 8a4 4 0 018 0"/></svg>SHOP</button>
     <button data-v="records"><svg class="i" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-11"/></svg>RECORDS</button>
-    <button data-v="recording"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>RECORDING</button>     <button data-v="event"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-2.6 4L18 12H5"/></svg>EVENT</button>     <button data-v="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>SETTINGS</button>
+    <button data-v="recording"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>RECORDING</button>     <button data-v="event"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-2.6 4L18 12H5"/></svg>EVENT</button>     <button data-v="solfege"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>SOLFEGE</button>
+    <button data-v="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>SETTINGS</button>
   </nav>
   <div class="side-foot">MIDI INPUT<div class="midi"><span class="dot" id="mdot"></span><span id="mname">未接続</span></div></div>
 </aside>
@@ -371,6 +384,13 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
       <div class="sec-title"><h2>MASTER SHOP</h2><span class="chip" id="msCond"></span></div>
       <div class="shopgrid" id="masterGrid" style="padding-bottom:12px"></div></div>
   </section>
+
+  <section class="view" id="v-solfege">
+     <div class="jhead"><div><div class="label">SOLFEGE</div><div class="h-title">ソルフェージュ</div><div class="h-sub">耳を鍛える。気軽な音当てゲームと、ガチな聴音トレーニング。</div></div></div>
+     <div class="scroll" style="flex:1">
+       <div id="sfBody"></div>
+     </div>
+   </section>
 
   <section class="view" id="v-recording">
      <div class="jhead"><div><div class="label">RECORDING</div><div class="h-title">録音</div><div class="h-sub">演奏をMIDIで録音。聞き返したり、MIDIファイルで書き出してランキング・イベント・ユーザーショップへの提出に使えます。</div></div></div>
@@ -694,7 +714,7 @@ function renderSettings(){syncMetroUI();$('sVol').value=S.set.vol;$('sLat').valu
  $('rooms').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.r;document.body.classList.remove('dim');if(i<=S.room){S.set.roomSel=i;save();setBg(i);renderSettings()}else setBg(i)})}
 $('sVol').oninput=e=>{S.set.vol=+e.target.value;save()};$('sLat').oninput=e=>{S.set.lat=+e.target.value;$('sLatV').textContent=` 現在 ${S.set.lat}ms`;save()};
 
-function render(){header();const _rb=$('roomBtn');if(_rb)_rb.style.display='none';({home:renderHome,journey:renderJourney,dojo:renderDojo,library:renderLibrary,shop:renderShop,records:renderRecords,recording:renderRecording,event:renderEvent,settings:renderSettings})[view]()}
+function render(){header();const _rb=$('roomBtn');if(_rb)_rb.style.display='none';({home:renderHome,journey:renderJourney,dojo:renderDojo,library:renderLibrary,shop:renderShop,records:renderRecords,recording:renderRecording,event:renderEvent,solfege:renderSolfege,settings:renderSettings})[view]()}
 
 /* ===================== AUDIO ===================== */
 let ac,master;
@@ -754,7 +774,7 @@ function click(hi,when,vol){const a=audio(),t=Math.max(a.currentTime,when||0),v=
 
 /* ===================== INPUT ===================== */
 const held=new Set();
-function noteOn(m,v,src){tone(m,v,0);held.add(m);if(P&&P.opt&&P.opt.rec&&P.started&&!P.waiting){P.recOn=P.recOn||{};if(!P.recOn[m])P.recOn[m]={t:Math.max(0,P.beat),v:v||100}}if(P)P.onNote(m,v,src)}
+function noteOn(m,v,src){tone(m,v,0);held.add(m);sfNote(m);if(P&&P.opt&&P.opt.rec&&P.started&&!P.waiting){P.recOn=P.recOn||{};if(!P.recOn[m])P.recOn[m]={t:Math.max(0,P.beat),v:v||100}}if(P)P.onNote(m,v,src)}
 function recPush(m,r,beat){(P.recEvents=P.recEvents||[]).push({t:r.t,m:+m,d:Math.max(.06,beat-r.t),v:r.v,h:+m>=60?'R':'L'})}
 function recPedalHook(down){if(!P||!P.opt||!P.opt.rec||!P.started||P.waiting)return;(P.recPedals=P.recPedals||[]).push({t:Math.max(0,P.beat),down:down?1:0});if(!down&&P.recHeld){Object.keys(P.recHeld).forEach(m=>recPush(m,P.recHeld[m],P.beat));P.recHeld={}}}
 function noteOff(m){if(P&&P.opt&&P.opt.rec&&P.recOn&&P.recOn[m]){const r=P.recOn[m];delete P.recOn[m];if(pedalDown){P.recHeld=P.recHeld||{};if(P.recHeld[m])recPush(m,P.recHeld[m],P.beat);P.recHeld[m]=r}else recPush(m,r,P.beat)}held.delete(m);dampNote(m)}
@@ -906,6 +926,58 @@ function renderRecording(){const items=libItems().filter(o=>o.l);
   $('recList').querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>delRec(+b.dataset.rd));
   $('recList').querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>exportMidi(+b.dataset.re))}
 function renderEvent(){}
+/* ===================== SOLFEGE ===================== */
+let SF=null;
+const SFN=['ド','ド♯','レ','レ♯','ミ','ファ','ファ♯','ソ','ソ♯','ラ','ラ♯','シ'];
+const sfName=m=>SFN[m%12]+(Math.floor(m/12)-1);
+function sfStore(){S.solfege=S.solfege||{quizBest:{},dicBest:{}};return S.solfege}
+function sfWalk(pool,n,step){let i=Math.floor(pool.length/2);const out=[pool[i]];for(let k=1;k<n;k++){let d=0;while(!d)d=Math.floor(Math.random()*(2*step+1))-step;i=Math.max(0,Math.min(pool.length-1,i+d));out.push(pool[i])}return out}
+const SFQ=[
+ {name:'Lv1 単音',pool:[60,62,64,65,67,69,71,72],len:1,step:3},
+ {name:'Lv2 2音',pool:[60,62,64,65,67,69,71,72],len:2,step:3},
+ {name:'Lv3 フレーズ（3音）',pool:[60,62,64,65,67,69,71,72,74,76,77,79,81,83,84],len:3,step:4}];
+const SFD=[
+ {name:'Lv1',n:3,pool:[60,62,64,67,69,72],step:2,gap:.85},
+ {name:'Lv2',n:4,pool:[60,62,64,65,67,69,71,72],step:3,gap:.8},
+ {name:'Lv3',n:5,pool:[60,62,64,65,67,69,71,72,74,76,77,79,81,83,84],step:4,gap:.7},
+ {name:'Lv4',n:6,pool:[60,62,64,65,67,69,71,72,74,76,77,79,81,83,84],step:5,gap:.62},
+ {name:'Lv5',n:8,pool:Array.from({length:25},(_,i)=>60+i),step:6,gap:.55}];
+function sfKbHTML(){let h='';for(let o=0;o<2;o++){const base=60+o*12;h+='<div class="bk">';[1,3,-1,6,8,10,-1].forEach((s,x)=>{h+=s<0?'<button class="sp" disabled></button>':'<button data-m="'+(base+s)+'">'+SFN[s]+'</button>'});h+='</div><div class="wk">';[0,2,4,5,7,9,11].forEach(s=>{h+='<button data-m="'+(base+s)+'">'+sfName(base+s)+'</button>'});h+='</div>'}return '<div class="sfkb">'+h+'</div>'}
+function sfTimers(){(SF.timers||[]).forEach(t=>clearTimeout(t));SF.timers=[]}
+function sfPlay(){sfTimers();SF.phase='play';const gap=SF.kind=='dic'?SFD[SF.lv].gap:.8;SF.target.forEach((m,i)=>{SF.timers.push(setTimeout(()=>tone(m,100,gap*.92),350+i*gap*1000))});SF.timers.push(setTimeout(()=>{if(SF&&SF.phase=='play'){SF.phase='answer';renderSolfege()}},350+SF.target.length*gap*1000+150))}
+function sfStart(kind,lv){SF={kind:kind,lv:lv,q:0,score:0,combo:0,maxCombo:0,phase:'idle',target:[],answer:[],replays:3,timers:[],lastOk:null};sfNext()}
+function sfTotal(){return SF.kind=='quiz'?10:5}
+function sfNext(){if(!SF)return;SF.q++;SF.answer=[];SF.lastOk=null;SF.replays=3;if(SF.q>sfTotal()){sfEnd();return}const c=SF.kind=='quiz'?SFQ[SF.lv]:SFD[SF.lv];SF.target=SF.kind=='quiz'&&c.len==1?[c.pool[Math.floor(Math.random()*c.pool.length)]]:sfWalk(c.pool,SF.kind=='quiz'?c.len:c.n,c.step);renderSolfege();sfPlay()}
+function sfReplay(){if(!SF||SF.phase=='play')return;if(SF.kind=='dic'){if(SF.replays<=0)return;SF.replays--}SF.answer=[];renderSolfege();sfPlay()}
+function sfNote(m){if(!SF||SF.phase!='answer'||view!='solfege')return;SF.answer.push(m);if(SF.answer.length<SF.target.length){renderSolfege();return}const ok=SF.answer.every((a,i)=>a===SF.target[i]);SF.lastOk=ok;if(ok){SF.score++;SF.combo++;SF.maxCombo=Math.max(SF.maxCombo,SF.combo)}else SF.combo=0;SF.phase='judged';renderSolfege();SF.timers.push(setTimeout(sfNext,1500))}
+function sfEnd(){SF.phase='done';const tot=sfTotal(),acc=SF.score/tot,st=acc>=.9?3:acc>=.7?2:acc>=.5?1:0;let pts;if(SF.kind=='quiz'){pts=Math.round(10+15*acc)+(st==3?5:0)}else{pts=Math.round([15,20,30,45,70][SF.lv]*(.3+.7*acc))}SF.pts=pts;SF.stars=st;if(pts>0)addPts(pts);const sb=sfStore();if(SF.kind=='quiz'){if(SF.score>(sb.quizBest[SF.lv]||0))sb.quizBest[SF.lv]=SF.score}else{if(Math.round(acc*100)>(sb.dicBest[SF.lv]||0))sb.dicBest[SF.lv]=Math.round(acc*100)}save();renderSolfege()}
+function sfQuit(){if(SF)sfTimers();SF=null;renderSolfege()}
+function renderSolfege(){const sb=sfStore();if(SF&&SF.phase=='play'&&!(SF.timers||[]).length)SF.phase='answer';let h='';
+ if(!SF||SF.phase=='done'){
+  h+='<div class="glass panel"><div class="label">CASUAL</div><h3 style="margin:8px 0">音当てゲーム</h3><div class="h-sub">鳴った音を鍵盤で当てる。MIDIキーボード／PCキー／下の鍵盤タップ、どれでも答えられます。全10問。</div><div class="sfpick">'+SFQ.map((c,i)=>'<button class="ghost" data-sfq="'+i+'">'+c.name+' で遊ぶ</button>').join('')+'</div>'+SFQ.map((c,i)=>sb.quizBest[i]!=null?'<div class="h-sub">'+c.name+' ベスト： '+sb.quizBest[i]+' / 10</div>':'').join('')+'</div>';
+  h+='<div class="glass panel" style="margin-top:14px"><div class="label">SERIOUS</div><h3 style="margin:8px 0">聴音トレーニング</h3><div class="h-sub">メロディを聴いて、鍵盤でそのまま再現する書き取り。全5問、聴き直しは各問3回まで。</div><div class="sfpick">'+SFD.map((c,i)=>'<button class="ghost" data-sfd="'+i+'">'+c.name+'（'+c.n+'音）</button>').join('')+'</div>'+SFD.map((c,i)=>sb.dicBest[i]!=null?'<div class="h-sub">'+c.name+' ベスト： '+sb.dicBest[i]+'%</div>':'').join('')+'</div>';
+ }
+ if(SF&&SF.phase!='done'){
+  const c=SF.kind=='quiz'?SFQ[SF.lv]:SFD[SF.lv];
+  h+='<div class="glass panel"><div class="label">'+(SF.kind=='quiz'?'音当て ':'聴音 ')+c.name+'</div><h3 style="margin:8px 0">第'+SF.q+'問 / '+sfTotal()+'問　スコア '+SF.score+'　コンボ '+SF.combo+'</h3>';
+  h+='<div class="h-sub">'+(SF.phase=='play'?'♪ 聴いてください…':SF.phase=='judged'?(SF.lastOk?'○ 正解！':'× 正解は '+SF.target.map(sfName).join(' → ')):'鍵盤で答えてください（'+SF.answer.length+' / '+SF.target.length+' 音）')+'</div>';
+  h+='<div class="sfdots">'+SF.target.map((_,i)=>'<i class="'+(SF.phase=='judged'?(SF.lastOk?'ok':'ng'):i<SF.answer.length?'ok':'')+'"></i>').join('')+'</div>';
+  h+='<div class="sfpick"><button class="ghost" id="sfReplay">▶ もう一度聴く'+(SF.kind=='dic'?'（残り'+SF.replays+'回）':'')+'</button><button class="ghost" id="sfQuit">やめる</button></div></div>';
+ }
+ if(SF&&SF.phase=='done'){
+  h+='<div class="glass panel" style="text-align:center"><div class="label">RESULT</div><h3 style="margin:10px 0">'+SF.score+' / '+sfTotal()+' 問正解　'+'★'.repeat(SF.stars)+'</h3><div class="h-sub">最大コンボ '+SF.maxCombo+'　／　獲得 '+(SF.pts||0)+'P</div><div class="sfpick" style="justify-content:center"><button class="ghost" id="sfAgain">もう一度</button><button class="ghost" id="sfQuit2">戻る</button></div></div>';
+ }
+ h+=sfKbHTML();
+ $('sfBody').innerHTML=h;
+ document.querySelectorAll('[data-sfq]').forEach(b=>b.onclick=()=>sfStart('quiz',+b.dataset.sfq));
+ document.querySelectorAll('[data-sfd]').forEach(b=>b.onclick=()=>sfStart('dic',+b.dataset.sfd));
+ document.querySelectorAll('#sfBody .sfkb button[data-m]').forEach(b=>b.onclick=()=>{const m=+b.dataset.m;tone(m,100,.85);sfNote(m)});
+ const rp=$('sfReplay');if(rp)rp.onclick=sfReplay;
+ const q1=$('sfQuit');if(q1)q1.onclick=sfQuit;
+ const q2=$('sfQuit2');if(q2)q2.onclick=sfQuit;
+ const ag=$('sfAgain');if(ag)ag.onclick=()=>sfStart(SF.kind,SF.lv);
+}
+
 function togglePause(){if(!P||!P.started||P.waiting)return;if(P.paused){P.paused=false;P.aStart+=audio().currentTime-P.aPauseT;$('tpPlay').textContent='⏸ 一時停止'}else{P.paused=true;P.pauseBeat=P.beat;P.aPauseT=audio().currentTime;dampAll();$('tpPlay').textContent='▶ 再開'}}
 function seekBar(d){if(!P||!P.started||P.waiting)return;const bps=P.bps;let B;d<0?(B=Math.floor(P.beat/P.meter)*P.meter,B>=P.beat&&(B-=P.meter)):(B=(Math.floor(P.beat/P.meter)+1)*P.meter);B=Math.max(0,B);P.notes.forEach(n=>{if(n.t>=B){n.hit=false;n.judge=null;n.guidePlayed=false}});dampAll();const now=performance.now();P.pStart=now-(B+4)/bps*1000;P.aStart=audio().currentTime-(B+4)/bps;P.nextTick=Math.ceil(B);P.beat=B;P.pauseBeat=B;if(P.paused)P.aPauseT=audio().currentTime}
 $('tpBack').onclick=()=>seekBar(-1);$('tpFwd').onclick=()=>seekBar(1);$('tpPlay').onclick=()=>togglePause();
