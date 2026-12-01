@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>グランドジャーニー β版 | MIDIピアノ学習ゲーム</title>
+<title>TONERA Studio β版 | MIDIピアノ学習ゲーム</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1a191e">
-<meta name="description" content="MIDIキーボードでピアノを学べる学習ゲーム。レッスンでポイントを貯めて楽譜を集め、きらきら星からショパンのノクターンへ。">
-<meta property="og:title" content="グランドジャーニー β版 | MIDIピアノ学習ゲーム">
+<meta name="description" content="MIDIキーボードでピアノを学べる学習ゲーム。レッスンでポイントを貯めて楽譜を集め、きらきら星からショパンのノクターンまで進むやつです。">
+<meta property="og:title" content="TONERA Studio β版 | MIDIピアノ学習ゲーム">
 <meta property="og:description" content="MIDIキーボードでピアノを学べる学習ゲーム。PCキーボードでも演奏できます。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://muse26111426-stack.github.io/grand-journey/">
@@ -889,7 +889,7 @@ function stopRec(){const p=P;P=null;resetPlayUI();
   save();toast('録音を保存した');go('recording')}
 function playRec(id){const r=(S.recordings||[]).find(x=>x.id==id);if(!r)return;startPlay({id:'rec-'+r.id,title:r.title+'（再生）',bpm:r.bpm,meter:r.meter||4,notes:r.events.map(e=>({...e}))},'demo',{noAutoPedal:true})}
 function delRec(id){S.recordings=(S.recordings||[]).filter(x=>x.id!=id);save();renderRecording();toast('削除した')}
-function recToMidi(r){const TPQ=480,vlq=n=>{const b=[n&127];n>>=7;while(n>0){b.unshift(128|(n&127));n>>=7}return b};const ev=[];const tick=t=>Math.max(0,Math.round(t*TPQ));(r.events||[]).forEach(e=>{const on=tick(e.t),off=Math.max(on+1,tick(e.t+Math.max(.06,e.d||0)));ev.push([on,0,0x90,e.m,Math.max(1,Math.min(127,e.v||100))]);ev.push([off,0,0x80,e.m,64])});(r.pedals||[]).forEach(pd=>ev.push([tick(pd.t),1,0xB0,64,pd.down?127:0]));ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const us=Math.max(1,Math.round(60000000/(r.bpm||120)));const tb=[];const push=(...xs)=>tb.push(...xs);let last=0;const name=new TextEncoder().encode(r.title||'Grand Journey');push(0,0xFF,0x03,name.length,...name);push(0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255);push(0,0xFF,0x58,4,r.meter||4,2,24,8);ev.forEach(e=>{push(...vlq(e[0]-last));last=e[0];push(e[2],e[3],e[4])});push(0,0xFF,0x2F,0);const out=[77,84,104,100,0,0,0,6,0,0,0,1,TPQ>>8&255,TPQ&255,77,84,114,107,(tb.length>>24)&255,(tb.length>>16)&255,(tb.length>>8)&255,tb.length&255,...tb];return new Uint8Array(out)}
+function recToMidi(r){const TPQ=480,vlq=n=>{const b=[n&127];n>>=7;while(n>0){b.unshift(128|(n&127));n>>=7}return b};const ev=[];const tick=t=>Math.max(0,Math.round(t*TPQ));(r.events||[]).forEach(e=>{const on=tick(e.t),off=Math.max(on+1,tick(e.t+Math.max(.06,e.d||0)));ev.push([on,0,0x90,e.m,Math.max(1,Math.min(127,e.v||100))]);ev.push([off,0,0x80,e.m,64])});(r.pedals||[]).forEach(pd=>ev.push([tick(pd.t),1,0xB0,64,pd.down?127:0]));ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const us=Math.max(1,Math.round(60000000/(r.bpm||120)));const tb=[];const push=(...xs)=>tb.push(...xs);let last=0;const name=new TextEncoder().encode(r.title||'TONERA Studio');push(0,0xFF,0x03,name.length,...name);push(0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255);push(0,0xFF,0x58,4,r.meter||4,2,24,8);ev.forEach(e=>{push(...vlq(e[0]-last));last=e[0];push(e[2],e[3],e[4])});push(0,0xFF,0x2F,0);const out=[77,84,104,100,0,0,0,6,0,0,0,1,TPQ>>8&255,TPQ&255,77,84,114,107,(tb.length>>24)&255,(tb.length>>16)&255,(tb.length>>8)&255,tb.length&255,...tb];return new Uint8Array(out)}
 function exportMidi(id){const r=(S.recordings||[]).find(x=>x.id==id);if(!r||!(r.events||[]).length){toast('書き出す録音がない');return}const fn=(r.title+'_'+(r.date||'')).replace(/[\\/:*?"<>|\s]+/g,'_').replace(/^_+|_+$/g,'')+'.mid';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([recToMidi(r)],{type:'audio/midi'}));a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('MIDIファイルを書き出した')}
 function renderRecording(){const items=libItems().filter(o=>o.l);
   $('recSongs').innerHTML=items.length?items.map((o,i)=>'<button class="ghost" data-rs="'+i+'">'+o.l.title+'</button>').join(''):'<div class="h-sub">まだ楽譜がありません</div>';
