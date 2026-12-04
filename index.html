@@ -996,7 +996,7 @@ function renderSolfege(){const sb=sfStore();if(SF&&SF.phase=='play'&&!(SF.timers
   h+='<div class="h-sub">'+(SF.phase=='play'?'♪ 基準のド → 4カウント → フレーズ、の順で流れます':'五線をタップして音符を置く（置いた音符はドラッグで上下に動かせます）。いま '+beats+' / 8 拍')+'</div>';
   h+=sfStaffHTML();
   h+='<div class="sfpick">'+[2,1,.5].map(d=>'<button class="ghost'+(SF.selDur==d?' sel':'')+'" data-dur="'+d+'">'+(d==2?'二分音符':d==1?'四分音符':'八分音符')+'</button>').join('')+'</div>';
-  h+='<div class="sfpick">'+[['x','調号どおり'],[0,'♮'],[1,'♯'],[-1,'♭']].map(a=>'<button class="ghost'+((a[0]=='x'&&SF.acc===null)||(a[0]!=='x'&&SF.acc===a[0])?' sel':'')+'" data-acc="'+a[0]+'">'+a[1]+'</button>').join('')+'<button class="ghost" id="sfUndo">1つ消す</button><button class="ghost" id="sfClear">全部消す</button></div>';
+  h+='<div class="sfpick">'+[['x','調号どおり'],[0,'♮'],[1,'♯'],[-1,'♭']].map(a=>'<button class="ghost'+((a[0]=='x'&&SF.acc===null)||(a[0]!=='x'&&SF.acc===a[0])?' sel':'')+'" data-acc="'+a[0]+'">'+a[1]+'</button>').join('')+'<button class="ghost" id="sfUndo">1つ消す</button></div>';
   h+='<div class="sfpick"><button class="ghost" id="sfTonic">ド（基準）を聴く</button><button class="ghost" id="sfReplayS">▶ もう一度聴く（残り'+SF.replays+'回）</button><button class="ghost" id="sfJudge">判定する</button><button class="ghost" id="sfQuit">やめる</button></div></div>';
  }
  if(SF&&SF.phase=='done'&&SF.kind=='score'){
@@ -1018,7 +1018,6 @@ function renderSolfege(){const sb=sfStore();if(SF&&SF.phase=='play'&&!(SF.timers
  document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{SF.acc=b.dataset.acc=='x'?null:+b.dataset.acc;renderSolfege()});
  const stg=$('sfStaff');if(stg){let drag=null;stg.addEventListener('pointerdown',e=>{const gEl=e.target.closest?e.target.closest('[data-ni]'):null;if(gEl&&SF&&SF.phase=='edit'){drag={ni:+gEl.dataset.ni,y0:e.clientY,s0:SF.edit[+gEl.dataset.ni].s,el:gEl,ns:null};e.preventDefault()}});stg.addEventListener('pointermove',e=>{if(!drag)return;const r=stg.getBoundingClientRect();const pxStep=r.height/120*5;const ds=Math.round((drag.y0-e.clientY)/pxStep);const ns=Math.max(0,Math.min(14,drag.s0+ds));drag.ns=ns;drag.el.setAttribute('transform','translate(0 '+(-(ns-drag.s0)*5)+')')});stg.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.ns!==null&&d.ns!==d.s0){const n=SF.edit[d.ni];n.s=d.ns;n.m=sfPitch(n.s,n.acc);SF._supp=1}renderSolfege()});stg.onclick=e=>{if(SF&&SF._supp){SF._supp=0;return}if(!SF||SF.phase!='edit')return;if(e.target.closest&&e.target.closest('[data-ni]'))return;const r=stg.getBoundingClientRect();const vx=(e.clientX-r.left)*660/r.width,vy=(e.clientY-r.top)*120/r.height;sfPlace(Math.max(0,Math.min(14,Math.round((95-vy)/5))))}};
  const un=$('sfUndo');if(un)un.onclick=()=>{SF.edit.pop();renderSolfege()};
- const cl=$('sfClear');if(cl)cl.onclick=()=>{SF.edit=[];renderSolfege()};
  const jd=$('sfJudge');if(jd)jd.onclick=sfJudgeScore;
  const ap=$('sfAnsPlay');if(ap)ap.onclick=sfPlayAnswer;
  const rs=$('sfReplayS');if(rs)rs.onclick=()=>{if(!SF||SF.phase=='play'||SF.replays<=0)return;SF.replays--;renderSolfege();sfPlayScore()};
