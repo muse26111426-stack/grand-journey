@@ -1200,7 +1200,7 @@ login();cashback();go('home');loadSamples();fbInit();
 /* ===================== ACCOUNT / CLOUD SAVE =====================
    Firebase の設定はコンソールでプロジェクトを作って firebaseConfig を貼ると有効になる。
    未設定の間はアカウント機能だけ「準備中」表示で、ゲーム本体には影響しない。 */
-const FB_CONFIG=null;
+const FB_CONFIG={apiKey:"AIzaSyBwbr5eeeYp8_mdIwb9GVAxL22acQIOdag",authDomain:"tonera-studio.firebaseapp.com",projectId:"tonera-studio",storageBucket:"tonera-studio.firebasestorage.app",messagingSenderId:"101382575344",appId:"1:101382575344:web:7080f63abdfb30ad59de35",measurementId:"G-ZE2VJ76GBM"};
 let fbAuth=null,fbDb=null,fbUser=null,syncTimer=null,lastSyncAt=0;
 function fbReady(){return !!FB_CONFIG&&typeof firebase!='undefined'&&location.protocol.indexOf('http')==0}
 function fbInit(){const av=$('avatar');if(av)av.onclick=()=>go('settings');if(!fbReady()){renderAccount();return}
