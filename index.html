@@ -1208,12 +1208,12 @@ function fbInit(){const av=$('avatar');if(av)av.onclick=()=>openAccount();if(!fb
  fbAuth.onAuthStateChanged(u=>{fbUser=u;renderAccount();if(u)cloudPull(true)})}catch(e){renderAccount()}}
 function decideSync(localAt,cloudAt){if(cloudAt==null)return 'upload';if(!localAt)return 'download';return cloudAt>localAt?'download':localAt>cloudAt?'upload':'none'}
 function cloudDoc(){return fbDb.collection('users').doc(fbUser.uid)}
-async function cloudPush(){if(!fbUser||!fbDb)return;try{await cloudDoc().set({data:JSON.stringify(S),savedAt:S.savedAt||Date.now(),app:'tonera'});lastSyncAt=Date.now();renderAccount()}catch(e){}}
+async function cloudPush(){if(!fbUser||!fbDb)return;try{S.savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(S));await cloudDoc().set({data:JSON.stringify(S),savedAt:S.savedAt,app:'tonera'});lastSyncAt=Date.now();renderAccount()}catch(e){}}
 function cloudPushDebounced(){if(!fbUser||!fbDb)return;clearTimeout(syncTimer);syncTimer=setTimeout(cloudPush,4000)}
 async function cloudPull(auto){if(!fbUser||!fbDb)return;try{const snap=await cloudDoc().get();
  if(!snap.exists){if(auto)cloudPush();else toast('クラウドにデータはまだありません');return}
  const d=snap.data(),act=decideSync(S.savedAt||0,d.savedAt||0);
- if(act=='download'){S=Object.assign(def(),JSON.parse(d.data));S.set=Object.assign(def().set,S.set);localStorage.setItem(KEY,JSON.stringify(S));toast('クラウドの進行データを読み込みました');setTimeout(()=>location.reload(),600)}
+ if(act=='download'){if(auto&&sessionStorage.getItem(KEY+'_dl'))return;sessionStorage.setItem(KEY+'_dl','1');S=Object.assign(def(),JSON.parse(d.data));S.set=Object.assign(def().set,S.set);S.savedAt=d.savedAt||Date.now();localStorage.setItem(KEY,JSON.stringify(S));toast('クラウドの進行データを読み込みました');setTimeout(()=>location.reload(),600)}
  else if(act=='upload'){cloudPush();if(!auto)toast('クラウドへ保存しました')}
  else if(!auto)toast('クラウドと一致しています')}catch(e){if(!auto)toast('同期に失敗しました')}}
 function fbLogin(){if(!fbReady()){toast('アカウント機能は準備中です');return}fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(()=>{toast('ログインしました');openAccount()}).catch(()=>toast('ログインに失敗しました'))}
