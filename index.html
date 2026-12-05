@@ -1229,7 +1229,7 @@ function renderAccount(){const box=$('acctBox'),av=$('avatar');
  if(!FB_CONFIG){box.innerHTML='<span class="h-sub">準備中（接続設定待ち）</span>';return}
  if(!fbReady()){box.innerHTML='<span class="h-sub">Web版でのみ利用できます</span>';return}
  if(!fbUser){box.innerHTML='<button class="cta" id="acLogin">Googleでログイン</button>';$('acLogin').onclick=fbLogin;return}
- box.innerHTML='<span class="h-sub">'+(fbUser.displayName||fbUser.email||'')+' でログイン中'+(lastSyncAt?' ・ 同期済み '+new Date(lastSyncAt).toLocaleTimeString():'')+'</span><button class="ghost" id="acSync">今すぐ同期</button><button class="ghost" id="acOut">ログアウト</button>';
+ box.innerHTML='<span class="h-sub">'+(fbUser.displayName||fbUser.email||'')+' でログイン中'+(lastSyncAt?' ・ 同期済み '+new Date(lastSyncAt).toLocaleTimeString():'')+'</span><span style="display:flex;gap:8px;flex:none"><button class="ghost" id="acSync">今すぐ同期</button><button class="ghost" id="acOut">ログアウト</button></span>';
  $('acSync').onclick=()=>cloudPull(false);$('acOut').onclick=fbLogout}
 function openAccount(){let body='';
  if(!FB_CONFIG)body='<div class="h-sub">アカウント機能は準備中です（接続設定待ち）。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>';
