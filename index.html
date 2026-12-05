@@ -640,6 +640,9 @@ function devClear(l){const s=L(l.id);if(!s.clearDate){s.clearDate=today();if(s.s
 function devSkipNext(){const n=nextLesson();if(!n){toast('全レッスンがクリア済みです');return}devClear(n);save();toast('開発者用：「'+n.title+'」をクリア扱いにした（ポイントなし）')}
 function devSkipAll(){LESSONS.forEach(devClear);save();toast('開発者用：全レッスンをクリア扱いにした（ポイントなし）')}
 function devAddPts(){addPts(10000);save();toast('開発者用：+10,000P')}
+function devTest3(l){const s=L(l.id);s.stars=3;s.best=Math.max(s.best,100);if(!s.clearDate||s.clearDate>=today())s.clearDate=today(-1);s.mastered=true}
+function devT3Next(){const t=LESSONS.find(l=>!L(l.id).mastered&&isUnlocked(l))||LESSONS.find(l=>!L(l.id).mastered);if(!t){toast('全レッスンがテスト★3扱い済みです');return}devTest3(t);afterProgress();save();toast('開発者用：「'+t.title+'」をテストモード★3扱いにした（ポイントなし）')}
+function devT3All(){LESSONS.forEach(devTest3);afterProgress();save();toast('開発者用：全レッスンをテストモード★3扱いにした（ポイントなし）')}
 function session(){const hd=S.hanon.daily==today(),due=testsDue(),nx=nextLesson();
  const steps=[['ハノン道場',hd],[due.length?'習得テスト '+due.length:'習得テスト',due.length==0],['新規レッスン',!nx]];
  let act;if(!hd)act={k:'dojo',t:'ハノン道場 No.01',m:'毎日の準備運動 ・ 約2分'};else if(due.length)act={k:'test',l:due[0],t:due[0].title,m:'習得テスト ・ テストモード ★3 で合格'};else if(nx)act={k:'lesson',l:nx,t:nx.title,m:`G${nx.g} ・ ${nx.meta}`};else{const r=LESSONS.filter(isUnlocked).sort((a,b)=>L(a.id).stars-L(b.id).stars)[0];act={k:'review',l:r,t:r.title,m:'復習 ・ ★を伸ばそう'}}
