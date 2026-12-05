@@ -417,6 +417,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
       <div class="rgrid" id="kpis"></div>
       <div class="glass panel" style="margin-bottom:14px"><div class="label" style="margin-bottom:10px">LAST 14 DAYS（分）</div><canvas class="chart" id="act"></canvas></div>
       <div class="glass panel"><table id="recTable"></table></div>
+      <div class="glass panel" style="margin-top:14px"><div class="label" style="margin-bottom:10px">MEDALS</div><div id="medalBox"></div></div>
       <div class="glass panel" style="margin-top:14px"><div class="label" style="margin-bottom:10px">SOLFEGE</div><div id="sfRec"></div></div>
     </div>
   </section>
@@ -630,10 +631,11 @@ const MASTER=[
 const KEY='grandjourney_v1';
 let dayOffset=+(localStorage.getItem(KEY+'_off')||0);
 const today=(o=0)=>{const d=new Date(Date.now()+(dayOffset+o)*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const def=()=>({points:0,streak:0,last:null,lessons:{},hanon:{daily:null,bestE:null,bestT:null,ladder:{},hist:[],tempoBonus:false},owned:{},log:{},grade:0,room:0,fullBonus:{},set:{vol:.6,labels:'doremi',lat:0,midi:'',metro:true,metroVol:.5,demoVol:1,roomSel:null},profile:{name:'',handle:'',age:'',gender:'',pubAge:false,pubGender:false}});
+const def=()=>({points:0,streak:0,last:null,lessons:{},hanon:{daily:null,bestE:null,bestT:null,ladder:{},hist:[],tempoBonus:false},owned:{},log:{},grade:0,room:0,fullBonus:{},set:{vol:.6,labels:'doremi',lat:0,midi:'',metro:true,metroVol:.5,demoVol:1,roomSel:null},profile:{name:'',handle:'',age:'',gender:'',pubAge:false,pubGender:false},medals:{got:{},s3:0},stats:null});
 let S=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||'null')||{});
 S.set=Object.assign(def().set,S.set);
 S.profile=Object.assign(def().profile,S.profile||{});
+S.medals=Object.assign({got:{},s3:0},S.medals||{});S.medals.got=S.medals.got||{};
 const save=()=>{S.savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(S));cloudPushDebounced()};
 const L=id=>S.lessons[id]||(S.lessons[id]={stars:0,clearDate:null,mastered:false,plays:{},best:0});
 const lessonsOf=g=>LESSONS.filter(l=>l.g==g&&!l.side);
@@ -793,7 +795,7 @@ function renderRecords(){const days=Object.keys(S.log),tot=days.reduce((a,d)=>a+
  sh+='<tr><td>楽譜書き取り</td><td>'+(sb2.scoreBest?sb2.scoreBest+'%':'--')+'</td><td>'+(sb2.scoreBestMov?sb2.scoreBestMov+'%':'--')+'</td></tr></table>';
  const hs=(sb2.hist||[]).slice(-8).reverse();
  sh+=hs.length?'<div style="margin-top:10px">'+hs.map(e=>'<div class="h-sub">'+e.d.slice(5)+'　'+(e.k=='quiz'?'音当て '+SFQ[e.lv].name+'　'+e.v+' / 10':e.k=='dic'?'聴音 '+SFD[e.lv].name+(e.mode=='mov'?'（移動ド）':'')+'　'+e.v+'%':'楽譜書き取り（'+(e.mode=='mov'?'移動ド':'ハ長調')+'）　'+e.v+'%')+'</div>').join('')+'</div>':'<div class="h-sub" style="margin-top:8px">ソルフェージュの記録はまだありません。</div>';
- $('sfRec').innerHTML=sh}
+ $('sfRec').innerHTML=sh;renderMedals()}
 function renderSettings(){renderAccount();renderProfile();syncMetroUI();$('sVol').value=S.set.vol;$('sLat').value=S.set.lat;$('sLatV').textContent=` 現在 ${S.set.lat}ms`;$('sOct').textContent='基準 C'+(4+pcOct);
  $('sLabels').innerHTML=[['doremi','ドレミ'],['cde','CDE'],['none','なし']].map(o=>`<button class="ghost ${S.set.labels==o[0]?'sel':''}" data-l="${o[0]}">${o[1]}</button>`).join('');
  $('sLabels').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.set.labels=b.dataset.l;save();renderSettings()});
@@ -1043,7 +1045,7 @@ function sfTotal(){return SF.kind=='quiz'?10:5}
 function sfNext(){if(!SF)return;SF.q++;SF.answer=[];SF.lastOk=null;SF.replays=3;if(SF.q>sfTotal()){sfEnd();return}const c=SF.kind=='quiz'?SFQ[SF.lv]:SFD[SF.lv];const pool=SF.kind=='dic'&&SF.mode=='mov'?c.pool.map(m=>m+SF.tonic-60):c.pool;SF.target=SF.kind=='quiz'&&c.len==1?[pool[Math.floor(Math.random()*pool.length)]]:sfWalk(pool,SF.kind=='quiz'?c.len:c.n,c.step);SF.phase='play';renderSolfege();sfPlay()}
 function sfReplay(){if(!SF||SF.phase=='play')return;if(SF.kind=='dic'){if(SF.replays<=0)return;SF.replays--}SF.answer=[];SF.phase='play';renderSolfege();sfPlay()}
 function sfNote(m){if(!SF||SF.kind=='score'||SF.phase!='answer'||view!='solfege')return;SF.answer.push(m);if(SF.answer.length<SF.target.length){renderSolfege();return}const ok=SF.answer.every((a,i)=>a===SF.target[i]);SF.lastOk=ok;if(ok){SF.score++;SF.combo++;SF.maxCombo=Math.max(SF.maxCombo,SF.combo)}else SF.combo=0;SF.phase='judged';renderSolfege();SF.timers.push(setTimeout(sfNext,1500))}
-function sfEnd(){SF.phase='done';const tot=sfTotal(),acc=SF.score/tot,st=acc>=.9?3:acc>=.7?2:acc>=.5?1:0;let pts;if(SF.kind=='quiz'){pts=Math.round(10+15*acc)+(st==3?5:0)}else{pts=Math.round([15,20,30,45,70][SF.lv]*(.3+.7*acc))}SF.pts=pts;SF.stars=st;if(pts>0)addPts(pts);const sb=sfStore();if(SF.kind=='quiz'){if(SF.score>(sb.quizBest[SF.lv]||0))sb.quizBest[SF.lv]=SF.score}else{const bk=SF.mode=='mov'?'dicBestMov':'dicBest';if(Math.round(acc*100)>(sb[bk][SF.lv]||0))sb[bk][SF.lv]=Math.round(acc*100)}sb.hist.push({d:today(),k:SF.kind,lv:SF.lv,mode:SF.mode||'C',v:SF.kind=='quiz'?SF.score:Math.round(acc*100)});if(sb.hist.length>80)sb.hist.splice(0,sb.hist.length-80);save();renderSolfege()}
+function sfEnd(){SF.phase='done';const tot=sfTotal(),acc=SF.score/tot,st=acc>=.9?3:acc>=.7?2:acc>=.5?1:0;let pts;if(SF.kind=='quiz'){pts=Math.round(10+15*acc)+(st==3?5:0)}else{pts=Math.round([15,20,30,45,70][SF.lv]*(.3+.7*acc))}SF.pts=pts;SF.stars=st;if(pts>0)addPts(pts);const sb=sfStore();if(SF.kind=='quiz'){if(SF.score>(sb.quizBest[SF.lv]||0))sb.quizBest[SF.lv]=SF.score}else{const bk=SF.mode=='mov'?'dicBestMov':'dicBest';if(Math.round(acc*100)>(sb[bk][SF.lv]||0))sb[bk][SF.lv]=Math.round(acc*100)}sb.hist.push({d:today(),k:SF.kind,lv:SF.lv,mode:SF.mode||'C',v:SF.kind=='quiz'?SF.score:Math.round(acc*100)});if(sb.hist.length>80)sb.hist.splice(0,sb.hist.length-80);statAdd('solfege',1);save();renderSolfege()}
 function sfQuit(){if(SF)sfTimers();SF=null;renderSolfege()}
 
 function sfStepMidi(s){return 60+[0,2,4,5,7,9,11][s%7]+12*Math.floor(s/7)}
@@ -1065,7 +1067,7 @@ function sfPlayScore(){sfTimers();SF.phase='play';const beat=.5,a0=audio().curre
 function sfPlace(s){if(!SF||SF.kind!='score')return;const beats=SF.edit.reduce((a,n)=>a+n.d,0);if(beats+SF.selDur>8){toast('8拍を超えます');return}SF.edit.push({m:sfPitch(s,SF.acc),d:SF.selDur,s:s,acc:SF.acc});renderSolfege()}
 function sfStaffHTML(notes,sid){notes=notes||SF.edit;const sigN=SF.key.sharps.length+SF.key.flats.length;const x0=46+sigN*12,xOf=b=>x0+b*(616-x0)/8;const yOf=s=>95-s*5;let g='<svg id="'+(sid||'sfStaff')+'" viewBox="0 0 660 120" style="width:100%;background:rgba(255,255,255,.04);border-radius:10px;cursor:pointer;touch-action:none">';[2,4,6,8,10].forEach(s=>{g+='<line x1="30" y1="'+yOf(s)+'" x2="630" y2="'+yOf(s)+'" stroke="rgba(255,255,255,.35)" stroke-width="1"/>'});const shp={F:10,C:7,G:11,D:8,A:5},flp={B:6,E:9,A:5,D:8,G:4};SF.key.sharps.forEach((L,i)=>{g+='<text x="'+(36+i*11)+'" y="'+(yOf(shp[L])+5)+'" fill="#c9a86a" font-size="16">♯</text>'});SF.key.flats.forEach((L,i)=>{g+='<text x="'+(36+i*11)+'" y="'+(yOf(flp[L])+5)+'" fill="#c9a86a" font-size="16">♭</text>'});g+='<line x1="'+xOf(4)+'" y1="45" x2="'+xOf(4)+'" y2="85" stroke="rgba(255,255,255,.35)"/><line x1="'+xOf(8)+'" y1="45" x2="'+xOf(8)+'" y2="85" stroke="rgba(255,255,255,.6)" stroke-width="3"/>';let cum=0;notes.forEach((n,ni)=>{const x=xOf(cum)+14,y=yOf(n.s);g+='<g data-ni="'+ni+'" style="cursor:grab">';if(n.s<=0)g+='<line x1="'+(x-10)+'" y1="'+yOf(0)+'" x2="'+(x+10)+'" y2="'+yOf(0)+'" stroke="rgba(255,255,255,.35)"/>';if(n.s>=12)for(let ls=12;ls<=n.s;ls+=2)g+='<line x1="'+(x-10)+'" y1="'+yOf(ls)+'" x2="'+(x+10)+'" y2="'+yOf(ls)+'" stroke="rgba(255,255,255,.35)"/>';if(n.acc!==null&&n.acc!==undefined)g+='<text x="'+(x-14)+'" y="'+(y+4)+'" fill="#c9a86a" font-size="13">'+(n.acc>0?'♯':n.acc<0?'♭':'♮')+'</text>';g+='<ellipse cx="'+x+'" cy="'+y+'" rx="6" ry="4.4" transform="rotate(-16 '+x+' '+y+')" fill="'+(n.d>=2?'none':'#e8e4da')+'" stroke="#e8e4da" stroke-width="1.4"/><line x1="'+(x+5.4)+'" y1="'+y+'" x2="'+(x+5.4)+'" y2="'+(y-26)+'" stroke="#e8e4da" stroke-width="1.4"/></g>';cum+=n.d});return g+'</svg>'}
 function sfPlayAnswer(){if(!SF||SF.kind!='score')return;sfTimers();const beat=.5,a0=audio().currentTime,T=1400,P=T+4*beat*1000;SF.timers.push(setTimeout(()=>tone(SF.tonic,95,beat*1.8),200));for(let i=0;i<4;i++)click(i==0,a0+T/1000+i*beat);let cum=0;SF.target.forEach(n=>{SF.timers.push(setTimeout(()=>tone(n.m,100,n.d*beat*.92),P+cum*1000));cum+=n.d*beat});for(let b=0;b<8;b++)click(b%4==0,a0+P/1000+b*beat)}
-function sfJudgeScore(){if(!SF||SF.kind!='score')return;const beats=SF.edit.reduce((a,n)=>a+n.d,0);if(beats!==8){toast('合計8拍になるように置いてください（今 '+beats+' 拍）');return}const matched=SF.target.filter((n,i)=>SF.edit[i]&&SF.edit[i].m===n.m&&SF.edit[i].d===n.d).length;SF.pitchOk=SF.target.filter((n,i)=>SF.edit[i]&&SF.edit[i].m===n.m).length;SF.score=matched;const acc=matched/SF.target.length;SF.stars=acc>=.9?3:acc>=.7?2:acc>=.5?1:0;SF.pts=Math.round(80*acc);if(SF.pts>0)addPts(SF.pts);const sb=sfStore();const bk=SF.mode=='mov'?'scoreBestMov':'scoreBest';sb[bk]=sb[bk]||0;if(Math.round(acc*100)>sb[bk])sb[bk]=Math.round(acc*100);sb.hist.push({d:today(),k:'score',lv:0,mode:SF.mode,v:Math.round(acc*100)});if(sb.hist.length>80)sb.hist.splice(0,sb.hist.length-80);SF.phase='done';save();renderSolfege()}
+function sfJudgeScore(){if(!SF||SF.kind!='score')return;const beats=SF.edit.reduce((a,n)=>a+n.d,0);if(beats!==8){toast('合計8拍になるように置いてください（今 '+beats+' 拍）');return}const matched=SF.target.filter((n,i)=>SF.edit[i]&&SF.edit[i].m===n.m&&SF.edit[i].d===n.d).length;SF.pitchOk=SF.target.filter((n,i)=>SF.edit[i]&&SF.edit[i].m===n.m).length;SF.score=matched;const acc=matched/SF.target.length;SF.stars=acc>=.9?3:acc>=.7?2:acc>=.5?1:0;SF.pts=Math.round(80*acc);if(SF.pts>0)addPts(SF.pts);const sb=sfStore();const bk=SF.mode=='mov'?'scoreBestMov':'scoreBest';sb[bk]=sb[bk]||0;if(Math.round(acc*100)>sb[bk])sb[bk]=Math.round(acc*100);sb.hist.push({d:today(),k:'score',lv:0,mode:SF.mode,v:Math.round(acc*100)});if(sb.hist.length>80)sb.hist.splice(0,sb.hist.length-80);statAdd('solfege',1);SF.phase='done';save();renderSolfege()}
 function renderSolfege(){const sb=sfStore();if(SF&&SF.phase=='play'&&!(SF.timers||[]).length)SF.phase=(SF.kind=='score'?'edit':'answer');let h='';
  if(!SF||SF.phase=='done'){
   h+='<div class="glass panel"><div class="label">CASUAL</div><h3 style="margin:8px 0">音当てゲーム</h3><div class="h-sub">最初に基準の「ド」が鳴るので、それを頼りに当てる。MIDIキーボード／PCキー／下の鍵盤タップ、どれでも答えられます。全10問。</div><div class="sfpick">'+SFQ.map((c,i)=>'<button class="ghost" data-sfq="'+i+'">'+c.name+' で遊ぶ</button>').join('')+'</div>'+SFQ.map((c,i)=>sb.quizBest[i]!=null?'<div class="h-sub">'+c.name+' ベスト： '+sb.quizBest[i]+' / 10</div>':'').join('')+'</div>';
@@ -1140,13 +1142,13 @@ function finish(){const p=P;P=null;const ms=performance.now()-p.t0;resetPlayUI()
    if(tsd!=null&&(S.hanon.bestT==null||tsd<S.hanon.bestT)){if(S.hanon.bestT!=null)earn.push(['タイミング 自己ベスト更新',15]);S.hanon.bestT=tsd}
    if(st>=2){const prevMax=Math.max(0,...Object.keys(S.hanon.ladder).map(Number));if(!S.hanon.ladder[p.song.bpm]){S.hanon.ladder[p.song.bpm]=1;if(p.song.bpm>prevMax&&prevMax)earn.push(['テンポ更新 ♩='+p.song.bpm,15])}
     if(p.song.bpm>=108&&!S.hanon.tempoBonus){S.hanon.tempoBonus=true;earn.push(['第1部 目標テンポ初習得',100])}}}
-  S.hanon.hist.push({d,e:even,t:tsd,acc:Math.round(acc)});msg=even==null?'粒の揃いはMIDI鍵盤で計測される':`粒の揃い ${even} ／ タイミング ±${tsd??'--'}ms`;
+  S.hanon.hist.push({d,e:even,t:tsd,acc:Math.round(acc)});statAdd('hanon',1);msg=even==null?'粒の揃いはMIDI鍵盤で計測される':`粒の揃い ${even} ／ タイミング ±${tsd??'--'}ms`;
   showResult(p,st,acc,earn,msg);return}
  if(p.mode=='expr'){showExpr(p);return}
  const l=p.song.lesson;if(!l||l.free){showResult(p,st,acc,earn,'ライブラリ練習');return}
  const s=L(l.id),G=GRADES[l.g];
  if(p.opt.skip!=null){if(st==3){lessonsOf(p.opt.skip).forEach(x=>{const y=L(x.id);if(!y.clearDate){y.clearDate=d;y.stars=Math.max(y.stars,1)}});msg='飛び級成功。このグレードのレッスンをすべてクリア扱いにした。習得テストは翌日以降。'}else msg='飛び級は★3が必要。もう一度挑戦するか、順番に進もう。';showResult(p,st,acc,earn,msg);afterProgress();return}
- const full=p.tempo>=1,d2=d;const cnt=s.plays[d]||0;const decay=[1,.5,.25,0][Math.min(3,cnt)];
+ const full=p.tempo>=1,d2=d;if(full){if(p.mode=='rhythm')statAdd('test',1);if(st==3)statAdd('star3',1)}const cnt=s.plays[d]||0;const decay=[1,.5,.25,0][Math.min(3,cnt)];
  if(!full){s.pplays=s.pplays||{};const pc=s.pplays[d]||0;s.pplays[d]=pc+1;const pp=st>=1?Math.round(G.clear*.25*[1,.5,.25,0][Math.min(3,pc)]):0;if(pp)earn.push([`練習（テンポ${Math.round(p.tempo*100)}%）`,pp]);msg=`テンポ${Math.round(p.tempo*100)}%は練習扱い。100%のテストモードで★2を取ると次のレッスンに進める。`;p.practice=true}
  else if(p.opt.test){s.plays[d]=cnt+1;s.stars=Math.max(s.stars,st);s.best=Math.max(s.best,acc);
   if(st==3){s.mastered=true;earn.push(['習得テスト合格',20+G.clear]);msg='習得スタンプを獲得。';if(l.full&&!S.fullBonus[l.id]){S.fullBonus[l.id]=1;earn.push(['曲の通し 初合格',G.full])}}
@@ -1276,6 +1278,47 @@ async function claimHandle(h){if(!fbUser||!fbDb){toast('IDの設定にはログ�
  catch(e){toast('IDを設定できませんでした')}}
 async function syncPubProfile(){if(!fbUser||!fbDb)return;const p=S.profile||{};
  try{await fbDb.collection('pub').doc(fbUser.uid).set({name:dispName(),handle:p.handle||null,age:p.pubAge?(p.age||null):null,gender:p.pubGender?(p.gender||null):null})}catch(e){}}
+
+/* ===================== MEDALS ===================== */
+function statsInit(){if(S.stats)return;S.stats={test:0,star3:LESSONS.reduce((a,l)=>a+(((S.lessons[l.id]||{}).stars||0)>=3?1:0),0),solfege:(S.solfege&&S.solfege.hist)?S.solfege.hist.length:0,hanon:(S.hanon.hist||[]).length,bestStreak:S.streak||0}}
+function statAdd(k,n){if(!S.stats)statsInit();S.stats[k]=(S.stats[k]||0)+n}
+const totPlays=()=>Object.values(S.log).reduce((a,d)=>a+(d.n||0),0);
+const ownCount=()=>Object.keys(S.owned).length;
+const mastCount=()=>LESSONS.filter(l=>(S.lessons[l.id]||{}).mastered).length;
+const MEDALS=[
+ ...[0,1,2,3,4,5].map(g=>({id:'gc'+g,name:'G'+g+' 全レッスンクリア',pts:[50,100,200,350,600,1000][g],cur:()=>lessonsOf(g).filter(l=>L(l.id).clearDate).length,goal:()=>lessonsOf(g).length})),
+ ...[0,1,2,3,4,5].map(g=>({id:'gs'+g,name:'G'+g+' 全レッスン★3',pts:[100,200,350,600,1000,1800][g],cur:()=>lessonsOf(g).filter(l=>L(l.id).stars>=3).length,goal:()=>lessonsOf(g).length})),
+ {id:'tp10',name:'テストモード 10回プレイ',pts:50,cur:()=>S.stats.test,goal:()=>10},
+ {id:'tp50',name:'テストモード 50回プレイ',pts:150,cur:()=>S.stats.test,goal:()=>50},
+ {id:'tp100',name:'テストモード 100回プレイ',pts:300,cur:()=>S.stats.test,goal:()=>100},
+ {id:'tp300',name:'テストモード 300回プレイ',pts:800,cur:()=>S.stats.test,goal:()=>300},
+ {id:'sf10',name:'ソルフェージュ 10回プレイ',pts:50,cur:()=>S.stats.solfege,goal:()=>10},
+ {id:'sf50',name:'ソルフェージュ 50回プレイ',pts:200,cur:()=>S.stats.solfege,goal:()=>50},
+ {id:'sf100',name:'ソルフェージュ 100回プレイ',pts:500,cur:()=>S.stats.solfege,goal:()=>100},
+ {id:'hn10',name:'ハノン道場 10回',pts:50,cur:()=>S.stats.hanon,goal:()=>10},
+ {id:'hn50',name:'ハノン道場 50回',pts:200,cur:()=>S.stats.hanon,goal:()=>50},
+ {id:'lp50',name:'レッスン通算 50回プレイ',pts:100,cur:totPlays,goal:()=>50},
+ {id:'lp200',name:'レッスン通算 200回プレイ',pts:400,cur:totPlays,goal:()=>200},
+ {id:'st3',name:'連続ログイン 3日',pts:50,cur:()=>S.stats.bestStreak,goal:()=>3},
+ {id:'st7',name:'連続ログイン 7日',pts:150,cur:()=>S.stats.bestStreak,goal:()=>7},
+ {id:'st30',name:'連続ログイン 30日',pts:600,cur:()=>S.stats.bestStreak,goal:()=>30},
+ {id:'own3',name:'楽譜を3曲 所有',pts:100,cur:ownCount,goal:()=>3},
+ {id:'own7',name:'楽譜を7曲 所有',pts:300,cur:ownCount,goal:()=>7},
+ {id:'own12',name:'楽譜を12曲 所有',pts:800,cur:ownCount,goal:()=>12},
+ {id:'gr3',name:'G3 到達',pts:300,cur:unlockedGrade,goal:()=>3},
+ {id:'gr5',name:'G5 到達',pts:1000,cur:unlockedGrade,goal:()=>5},
+ {id:'ms5',name:'習得レッスン 5つ',pts:150,cur:mastCount,goal:()=>5},
+ {id:'ms15',name:'習得レッスン 15つ',pts:500,cur:mastCount,goal:()=>15}];
+function star3bank(){if(!S.stats)statsInit();return Math.max(0,Math.floor(S.stats.star3/10)-(S.medals.s3||0))}
+function claimMedal(id){const m=MEDALS.find(x=>x.id===id);if(!m||S.medals.got[id]||m.cur()<m.goal())return;S.medals.got[id]=1;addPts(m.pts);save();toast('メダル獲得 +'+m.pts+'P');renderRecords()}
+function claimStar3(){const n=star3bank();if(n<1)return;S.medals.s3=(S.medals.s3||0)+n;addPts(100*n);save();toast('★3メダル ×'+n+' +'+(100*n)+'P');renderRecords()}
+function renderMedals(){const box=$('medalBox');if(!box)return;if(!S.stats)statsInit();if(S.streak>(S.stats.bestStreak||0))S.stats.bestStreak=S.streak;
+ const row=(name,pts,c,g,got,btn)=>'<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(244,239,231,.06)"><span style="width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:14px;'+(got?'background:rgba(216,178,122,.22);color:#d8b27a':c>=g?'background:linear-gradient(135deg,#e6c99b,#b98d54);color:#1b150f':'background:rgba(244,239,231,.08);color:rgba(244,239,231,.45)')+'">★</span><div style="flex:1;min-width:0"><div style="font:600 13px \'Noto Sans JP\'">'+name+'</div><div style="height:4px;background:rgba(244,239,231,.1);border-radius:2px;margin-top:5px"><i style="display:block;height:100%;width:'+Math.round(Math.min(c,g)/g*100)+'%;background:#d8b27a;border-radius:2px"></i></div></div><span class="h-sub" style="flex:none">'+Math.min(c,g)+' / '+g+'</span>'+(got?'<span class="h-sub" style="flex:none;color:#d8b27a">獲得済み</span>':btn?btn:'<span class="h-sub" style="flex:none">'+pts+'P</span>')+'</div>';
+ let h=MEDALS.map(m=>{const got=!!S.medals.got[m.id],done=m.cur()>=m.goal();return row(m.name,m.pts,m.cur(),m.goal(),got,done?'<button class="cta" style="flex:none;padding:7px 14px" onclick="claimMedal(\''+m.id+'\')">'+m.pts+'P 受取</button>':null)}).join('');
+ const bank=star3bank(),prog=S.stats.star3%10;
+ h+=row('★3を10回取る（何度でも受取可）',100,prog,10,false,bank>0?'<button class="cta" style="flex:none;padding:7px 14px" onclick="claimStar3()">'+(100*bank)+'P 受取</button>':null);
+ box.innerHTML=h}
+
 fbInit();
 
 </script>
