@@ -424,8 +424,9 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
   <section class="view" id="v-settings">
     <div class="jhead"><div><div class="label">SETTINGS</div><div class="h-title">設定</div></div></div>
     <div class="scroll" style="flex:1"><div class="glass panel">
+      <div class="set-row" style="display:block"><div>プロフィール<div class="d">プレイヤーネームとIDはイベント等で他のプレイヤーに表示されます。年齢・性別は「公開」にした時だけ公開プロフィールに載ります。IDの設定にはログインが必要です。</div></div><div id="profBox" style="margin-top:12px"></div></div>
       <div class="set-row"><div>アカウント<div class="d">ログインすると進行データをクラウドに保存でき、別のPCでも続きから遊べます。データは自分のアカウント専用の領域に保存されます。</div></div><div id="acctBox" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div></div>
-      <div class="set-row"><div>プロフィール<div class="d">プレイヤーネームとIDはイベント等で他のプレイヤーに表示されます。年齢・性別は「公開」にした時だけ公開プロフィールに載ります。IDの設定にはログインが必要です。</div></div><div id="profBox"></div></div>
+      
       <div class="set-row"><div>MIDI入力<div class="d">接続した機器から自動で受け付ける。複数ある場合は選択。</div></div><select id="sMidi"><option value="">すべての入力</option></select></div>
       <div class="set-row"><div>音量<div class="d">内蔵の発音。電子ピアノ側で鳴らす場合は0に。</div></div><input type="range" id="sVol" min="0" max="1" step=".05"></div>
       <div class="set-row"><div>メトロノーム<div class="d">演奏中ずっと拍を刻む。小節の頭は高い音。演奏画面でも切り替えられる。</div></div><div class="grades" style="align-items:center;gap:14px"><button class="toggle" id="sMetOn"></button><input type="range" id="sMetVol" min="0" max="1" step=".05"></div></div>
@@ -1247,11 +1248,11 @@ const escA=s=>String(s||'').replace(/"/g,'&quot;');
 const PF_IN='background:rgba(255,255,255,.06);border:1px solid rgba(244,239,231,.18);color:#f4efe7;border-radius:8px;padding:7px 10px;font:500 13px "Noto Sans JP"';
 function renderProfile(){const box=$('profBox');if(!box)return;const p=S.profile;
  const CHIP='padding:5px 12px;font-size:11px;border-radius:999px';
- box.innerHTML='<div style="display:grid;gap:10px;width:min(330px,80vw)">'
+ box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 22px;max-width:660px">'
  +'<div><div class="h-sub" style="margin-bottom:4px">プレイヤーネーム</div><input id="pfName" type="text" maxlength="20" style="'+PF_IN+';width:100%" value="'+escA(p.name)+'" placeholder="'+escA(fbUser&&fbUser.displayName?fbUser.displayName:'プレイヤー')+'"></div>'
  +'<div><div class="h-sub" style="margin-bottom:4px">ID（@ハンドル）</div><div style="display:flex;gap:6px"><input id="pfHandle" type="text" maxlength="15" style="'+PF_IN+';flex:1;min-width:0" value="'+escA(p.handle)+'" placeholder="tonera_taro"><button class="ghost" id="pfClaim" style="padding:7px 14px;font-size:12px">設定</button></div><div class="h-sub" style="margin-top:4px">英小文字・数字・_ の3〜15文字（重複不可）</div></div>'
- +'<div style="display:flex;align-items:center;gap:8px"><span class="h-sub" style="width:34px;flex:none">年齢</span><input id="pfAge" type="number" min="0" max="120" style="'+PF_IN+';width:72px" value="'+escA(p.age)+'"><button class="ghost" id="pfPubAge" style="'+CHIP+'">'+(p.pubAge?'公開中':'非公開')+'</button></div>'
- +'<div style="display:flex;align-items:center;gap:8px"><span class="h-sub" style="width:34px;flex:none">性別</span><select id="pfGender" style="'+PF_IN+'"><option value="">未設定</option>'+['男性','女性','その他'].map(g=>'<option '+(p.gender==g?'selected':'')+'>'+g+'</option>').join('')+'</select><button class="ghost" id="pfPubGender" style="'+CHIP+'">'+(p.pubGender?'公開中':'非公開')+'</button></div>'
+ +'<div><div class="h-sub" style="margin-bottom:4px">年齢</div><div style="display:flex;gap:8px;align-items:center"><input id="pfAge" type="number" min="0" max="120" style="'+PF_IN+';width:72px" value="'+escA(p.age)+'"><button class="ghost" id="pfPubAge" style="'+CHIP+'">'+(p.pubAge?'公開中':'非公開')+'</button></div></div>'
+ +'<div><div class="h-sub" style="margin-bottom:4px">性別</div><div style="display:flex;gap:8px;align-items:center"><select id="pfGender" style="'+PF_IN+'"><option value="">未設定</option>'+['男性','女性','その他'].map(g=>'<option '+(p.gender==g?'selected':'')+'>'+g+'</option>').join('')+'</select><button class="ghost" id="pfPubGender" style="'+CHIP+'">'+(p.pubGender?'公開中':'非公開')+'</button></div></div>'
  +'</div>';
  $('pfName').onchange=e=>{S.profile.name=e.target.value.trim();save();renderAccount();syncPubProfile();toast('プレイヤーネームを保存しました')};
  $('pfAge').onchange=e=>{S.profile.age=e.target.value;save();syncPubProfile()};
