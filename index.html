@@ -1231,13 +1231,13 @@ function renderAccount(){const box=$('acctBox'),av=$('avatar');
  if(!FB_CONFIG){box.innerHTML='<span class="h-sub">準備中（接続設定待ち）</span>';return}
  if(!fbReady()){box.innerHTML='<span class="h-sub">Web版でのみ利用できます</span>';return}
  if(!fbUser){box.innerHTML='<button class="cta" id="acLogin">Googleでログイン</button>';$('acLogin').onclick=fbLogin;return}
- box.innerHTML='<span class="h-sub">'+(fbUser.displayName||fbUser.email||'')+' でログイン中'+(lastSyncAt?' ・ 同期済み '+new Date(lastSyncAt).toLocaleTimeString():'')+'</span><span style="display:flex;gap:8px;flex:none"><button class="ghost" id="acSync">今すぐ同期</button><button class="ghost" id="acOut">ログアウト</button></span>';
+ box.innerHTML='<span class="h-sub">'+escH(fbUser.displayName||fbUser.email||'')+' でログイン中'+(lastSyncAt?' ・ 同期済み '+new Date(lastSyncAt).toLocaleTimeString():'')+'</span><span style="display:flex;gap:8px;flex:none"><button class="ghost" id="acSync">今すぐ同期</button><button class="ghost" id="acOut">ログアウト</button></span>';
  $('acSync').onclick=()=>cloudPull(false);$('acOut').onclick=fbLogout}
 function openAccount(){let body='';
  if(!FB_CONFIG)body='<div class="h-sub">アカウント機能は準備中です（接続設定待ち）。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>';
  else if(!fbReady())body='<div class="h-sub">アカウントはWeb版でのみ利用できます。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>';
  else if(!fbUser)body='<div class="h-sub">ログインすると進行データをクラウドに保存でき、別のPCでも続きから遊べます。データは自分のアカウント専用の領域に保存されます。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="cta" id="acLogin2">Googleでログイン</button></div>';
- else{const p=S.profile;body='<div class="h-sub">'+dispName()+(p.handle?'（@'+p.handle+'）':'')+'<br>'+(fbUser.email||'')+' でログイン中。'+(lastSyncAt?'最終同期：'+new Date(lastSyncAt).toLocaleString():'まだ同期していません。')+(p.age?'<br>年齢：'+p.age+'歳（'+(p.pubAge?'公開':'非公開')+'）':'')+(p.gender?'<br>性別：'+p.gender+'（'+(p.pubGender?'公開':'非公開')+'）':'')+'</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="ghost" id="acOut2">ログアウト</button><button class="cta" id="acSync2">今すぐ同期</button></div>';}
+ else{const p=S.profile;body='<div class="h-sub">'+escH(dispName())+(p.handle?'（@'+escH(p.handle)+'）':'')+'<br>'+escH(fbUser.email||'')+' でログイン中。'+(lastSyncAt?'最終同期：'+new Date(lastSyncAt).toLocaleString():'まだ同期していません。')+(p.age?'<br>年齢：'+escH(p.age)+'歳（'+(p.pubAge?'公開':'非公開')+'）':'')+(p.gender?'<br>性別：'+escH(p.gender)+'（'+(p.pubGender?'公開':'非公開')+'）':'')+'</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="ghost" id="acOut2">ログアウト</button><button class="cta" id="acSync2">今すぐ同期</button></div>';}
  $('rBox').innerHTML='<div class="label">ACCOUNT</div><div style="font:700 24px \'Noto Sans JP\';margin:8px 0 10px">アカウント</div>'+body;
  $('result').classList.add('on');
  const c=$('mClose');if(c)c.onclick=()=>$('result').classList.remove('on');
@@ -1246,7 +1246,8 @@ function openAccount(){let body='';
  const o2=$('acOut2');if(o2)o2.onclick=()=>{fbLogout();$('result').classList.remove('on');toast('ログアウトしました')}}
 /* ===================== PROFILE ===================== */
 function dispName(){return (S.profile&&S.profile.name)||(fbUser&&fbUser.displayName)||'プレイヤー'}
-const escA=s=>String(s||'').replace(/"/g,'&quot;');
+const escH=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const escA=escH;
 const PF_IN='background:rgba(255,255,255,.06);border:1px solid rgba(244,239,231,.18);color:#f4efe7;border-radius:8px;padding:7px 10px;font:500 13px "Noto Sans JP"';
 function renderProfile(){const box=$('profBox');if(!box)return;const p=S.profile;
  const CHIP='padding:5px 12px;font-size:11px;border-radius:999px';
@@ -1275,7 +1276,7 @@ async function claimHandle(h){if(!fbUser||!fbDb){toast('IDの設定にはログ�
   if(r==='taken'){toast('そのIDは他の人が使っています');return}
   if(r==='same'){toast('そのIDはすでに設定されています');return}
   S.profile.handle=h;save();renderProfile();renderAccount();syncPubProfile();toast('ID @'+h+' を設定しました')}
- catch(e){toast('IDを設定できませんでした')}}
+ catch(e){toast(e&&e.code==='permission-denied'?'ID登録にはFirestoreルールの更新が必要です':'IDを設定できませんでした')}}
 async function syncPubProfile(){if(!fbUser||!fbDb)return;const p=S.profile||{};
  try{await fbDb.collection('pub').doc(fbUser.uid).set({name:dispName(),handle:p.handle||null,age:p.pubAge?(p.age||null):null,gender:p.pubGender?(p.gender||null):null})}catch(e){}}
 
