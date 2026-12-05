@@ -1195,7 +1195,7 @@ function showExpr(p){save();
 function login(){const d=today();if(S.last==d)return;S.streak=S.last==today(-1)?S.streak+1:1;S.last=d;addPts(10);save();toast(`ログインボーナス +10P ・ ${S.streak}日連続`)}
 const wv=$('wave');for(let k=0;k<26;k++){const i=document.createElement('i');i.style.height=Math.max(4,40-Math.abs(13-k)*2.6+Math.random()*8)+'px';i.style.animationDelay=(k*.06)+'s';wv.appendChild(i)}
 S.grade=calcGrade();S.room=Math.max(S.room,GRADES[Math.min(unlockedGrade(),7)].room);
-login();cashback();go('home');loadSamples();fbInit();
+login();cashback();go('home');loadSamples();
 
 /* ===================== ACCOUNT / CLOUD SAVE =====================
    Firebase の設定はコンソールでプロジェクトを作って firebaseConfig を貼ると有効になる。
@@ -1226,6 +1226,7 @@ function renderAccount(){const box=$('acctBox'),av=$('avatar');
  if(!fbUser){box.innerHTML='<button class="cta" id="acLogin">Googleでログイン</button>';$('acLogin').onclick=fbLogin;return}
  box.innerHTML='<span class="h-sub">'+(fbUser.displayName||fbUser.email||'')+' でログイン中'+(lastSyncAt?' ・ 同期済み '+new Date(lastSyncAt).toLocaleTimeString():'')+'</span><button class="ghost" id="acSync">今すぐ同期</button><button class="ghost" id="acOut">ログアウト</button>';
  $('acSync').onclick=()=>cloudPull(false);$('acOut').onclick=fbLogout}
+fbInit();
 
 </script>
 <script>/* ============ SONG ROOM ― お手本・譜読みはいつでも（v1.5） ============ */
