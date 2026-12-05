@@ -425,6 +425,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
     <div class="jhead"><div><div class="label">SETTINGS</div><div class="h-title">設定</div></div></div>
     <div class="scroll" style="flex:1"><div class="glass panel">
       <div class="set-row"><div>アカウント<div class="d">ログインすると進行データをクラウドに保存でき、別のPCでも続きから遊べます。データは自分のアカウント専用の領域に保存されます。</div></div><div id="acctBox" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div></div>
+      <div class="set-row"><div>プロフィール<div class="d">プレイヤーネームとIDはイベント等で他のプレイヤーに表示されます。年齢・性別は「公開」にした時だけ公開プロフィールに載ります。IDの設定にはログインが必要です。</div></div><div id="profBox"></div></div>
       <div class="set-row"><div>MIDI入力<div class="d">接続した機器から自動で受け付ける。複数ある場合は選択。</div></div><select id="sMidi"><option value="">すべての入力</option></select></div>
       <div class="set-row"><div>音量<div class="d">内蔵の発音。電子ピアノ側で鳴らす場合は0に。</div></div><input type="range" id="sVol" min="0" max="1" step=".05"></div>
       <div class="set-row"><div>メトロノーム<div class="d">演奏中ずっと拍を刻む。小節の頭は高い音。演奏画面でも切り替えられる。</div></div><div class="grades" style="align-items:center;gap:14px"><button class="toggle" id="sMetOn"></button><input type="range" id="sMetVol" min="0" max="1" step=".05"></div></div>
@@ -628,9 +629,10 @@ const MASTER=[
 const KEY='grandjourney_v1';
 let dayOffset=+(localStorage.getItem(KEY+'_off')||0);
 const today=(o=0)=>{const d=new Date(Date.now()+(dayOffset+o)*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const def=()=>({points:0,streak:0,last:null,lessons:{},hanon:{daily:null,bestE:null,bestT:null,ladder:{},hist:[],tempoBonus:false},owned:{},log:{},grade:0,room:0,fullBonus:{},set:{vol:.6,labels:'doremi',lat:0,midi:'',metro:true,metroVol:.5,demoVol:1,roomSel:null}});
+const def=()=>({points:0,streak:0,last:null,lessons:{},hanon:{daily:null,bestE:null,bestT:null,ladder:{},hist:[],tempoBonus:false},owned:{},log:{},grade:0,room:0,fullBonus:{},set:{vol:.6,labels:'doremi',lat:0,midi:'',metro:true,metroVol:.5,demoVol:1,roomSel:null},profile:{name:'',handle:'',age:'',gender:'',pubAge:false,pubGender:false}});
 let S=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||'null')||{});
 S.set=Object.assign(def().set,S.set);
+S.profile=Object.assign(def().profile,S.profile||{});
 const save=()=>{S.savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(S));cloudPushDebounced()};
 const L=id=>S.lessons[id]||(S.lessons[id]={stars:0,clearDate:null,mastered:false,plays:{},best:0});
 const lessonsOf=g=>LESSONS.filter(l=>l.g==g&&!l.side);
@@ -791,7 +793,7 @@ function renderRecords(){const days=Object.keys(S.log),tot=days.reduce((a,d)=>a+
  const hs=(sb2.hist||[]).slice(-8).reverse();
  sh+=hs.length?'<div style="margin-top:10px">'+hs.map(e=>'<div class="h-sub">'+e.d.slice(5)+'　'+(e.k=='quiz'?'音当て '+SFQ[e.lv].name+'　'+e.v+' / 10':e.k=='dic'?'聴音 '+SFD[e.lv].name+(e.mode=='mov'?'（移動ド）':'')+'　'+e.v+'%':'楽譜書き取り（'+(e.mode=='mov'?'移動ド':'ハ長調')+'）　'+e.v+'%')+'</div>').join('')+'</div>':'<div class="h-sub" style="margin-top:8px">ソルフェージュの記録はまだありません。</div>';
  $('sfRec').innerHTML=sh}
-function renderSettings(){renderAccount();syncMetroUI();$('sVol').value=S.set.vol;$('sLat').value=S.set.lat;$('sLatV').textContent=` 現在 ${S.set.lat}ms`;$('sOct').textContent='基準 C'+(4+pcOct);
+function renderSettings(){renderAccount();renderProfile();syncMetroUI();$('sVol').value=S.set.vol;$('sLat').value=S.set.lat;$('sLatV').textContent=` 現在 ${S.set.lat}ms`;$('sOct').textContent='基準 C'+(4+pcOct);
  $('sLabels').innerHTML=[['doremi','ドレミ'],['cde','CDE'],['none','なし']].map(o=>`<button class="ghost ${S.set.labels==o[0]?'sel':''}" data-l="${o[0]}">${o[1]}</button>`).join('');
  $('sLabels').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.set.labels=b.dataset.l;save();renderSettings()});
  $('rooms').innerHTML=ROOMS.map((r,i)=>`<button style="background-image:url(${BG_IMG[i]})" class="${i==effRoom()?'cur':''}" data-r="${i}"><span>${i+1}. ${r.name}${i>S.room?' ・ 未解放':i==effRoom()?' ・ 選択中':''}</span></button>`).join('');
@@ -1207,7 +1209,7 @@ function markSync(){lastSyncAt=Date.now();localStorage.setItem(KEY+'_sync',Strin
 function fbReady(){return !!FB_CONFIG&&typeof firebase!='undefined'&&location.protocol.indexOf('http')==0}
 function fbInit(){const av=$('avatar');if(av)av.onclick=()=>openAccount();if(!fbReady()){renderAccount();return}
  try{if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);fbAuth=firebase.auth();fbDb=firebase.firestore();
- fbAuth.onAuthStateChanged(u=>{fbUser=u;renderAccount();if(u)cloudPull(true)})}catch(e){renderAccount()}}
+ fbAuth.onAuthStateChanged(async u=>{fbUser=u;renderAccount();renderProfile();if(u){await cloudPull(true);syncPubProfile()}})}catch(e){renderAccount()}}
 function decideSync(localAt,cloudAt){if(cloudAt==null)return 'upload';if(!localAt)return 'download';return cloudAt>localAt?'download':localAt>cloudAt?'upload':'none'}
 function cloudDoc(){return fbDb.collection('users').doc(fbUser.uid)}
 async function cloudPush(){if(!fbUser||!fbDb)return;try{S.savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(S));await cloudDoc().set({data:JSON.stringify(S),savedAt:S.savedAt,app:'tonera'});markSync();renderAccount()}catch(e){}}
@@ -1221,7 +1223,7 @@ async function cloudPull(auto){if(!fbUser||!fbDb)return;try{const snap=await clo
 function fbLogin(){if(!fbReady()){toast('アカウント機能は準備中です');return}fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(()=>{toast('ログインしました');openAccount()}).catch(()=>toast('ログインに失敗しました'))}
 function fbLogout(){if(fbAuth)fbAuth.signOut()}
 function renderAccount(){const box=$('acctBox'),av=$('avatar');
- if(av){if(fbUser&&fbUser.photoURL){av.style.backgroundImage='url('+fbUser.photoURL+')';av.textContent=''}else if(fbUser){av.style.backgroundImage='';av.textContent=(fbUser.displayName||fbUser.email||'T')[0].toUpperCase()}else{av.style.backgroundImage='';av.innerHTML=PERSON_SVG}av.title=fbUser?('ログイン中：'+(fbUser.email||'')):'アカウント'}
+ if(av){if(fbUser&&fbUser.photoURL){av.style.backgroundImage='url('+fbUser.photoURL+')';av.textContent=''}else if(fbUser){av.style.backgroundImage='';av.textContent=(dispName()[0]||'T').toUpperCase()}else{av.style.backgroundImage='';av.innerHTML=PERSON_SVG}av.title=fbUser?('ログイン中：'+(fbUser.email||'')):'アカウント'}
  if(!box)return;
  if(!FB_CONFIG){box.innerHTML='<span class="h-sub">準備中（接続設定待ち）</span>';return}
  if(!fbReady()){box.innerHTML='<span class="h-sub">Web版でのみ利用できます</span>';return}
@@ -1232,13 +1234,46 @@ function openAccount(){let body='';
  if(!FB_CONFIG)body='<div class="h-sub">アカウント機能は準備中です（接続設定待ち）。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>';
  else if(!fbReady())body='<div class="h-sub">アカウントはWeb版でのみ利用できます。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>';
  else if(!fbUser)body='<div class="h-sub">ログインすると進行データをクラウドに保存でき、別のPCでも続きから遊べます。データは自分のアカウント専用の領域に保存されます。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="cta" id="acLogin2">Googleでログイン</button></div>';
- else body='<div class="h-sub">'+(fbUser.displayName||'')+'（'+(fbUser.email||'')+'）でログイン中。'+(lastSyncAt?'最終同期：'+new Date(lastSyncAt).toLocaleString():'まだ同期していません。')+'</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="ghost" id="acOut2">ログアウト</button><button class="cta" id="acSync2">今すぐ同期</button></div>';
+ else{const p=S.profile;body='<div class="h-sub">'+dispName()+(p.handle?'（@'+p.handle+'）':'')+'<br>'+(fbUser.email||'')+' でログイン中。'+(lastSyncAt?'最終同期：'+new Date(lastSyncAt).toLocaleString():'まだ同期していません。')+(p.age?'<br>年齢：'+p.age+'歳（'+(p.pubAge?'公開':'非公開')+'）':'')+(p.gender?'<br>性別：'+p.gender+'（'+(p.pubGender?'公開':'非公開')+'）':'')+'</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="ghost" id="acOut2">ログアウト</button><button class="cta" id="acSync2">今すぐ同期</button></div>';}
  $('rBox').innerHTML='<div class="label">ACCOUNT</div><div style="font:700 24px \'Noto Sans JP\';margin:8px 0 10px">アカウント</div>'+body;
  $('result').classList.add('on');
  const c=$('mClose');if(c)c.onclick=()=>$('result').classList.remove('on');
  const l2=$('acLogin2');if(l2)l2.onclick=()=>{$('result').classList.remove('on');fbLogin()};
  const s2=$('acSync2');if(s2)s2.onclick=async()=>{await cloudPull(false);openAccount()};
  const o2=$('acOut2');if(o2)o2.onclick=()=>{fbLogout();$('result').classList.remove('on');toast('ログアウトしました')}}
+/* ===================== PROFILE ===================== */
+function dispName(){return (S.profile&&S.profile.name)||(fbUser&&fbUser.displayName)||'プレイヤー'}
+const escA=s=>String(s||'').replace(/"/g,'&quot;');
+const PF_IN='background:rgba(255,255,255,.06);border:1px solid rgba(244,239,231,.18);color:#f4efe7;border-radius:8px;padding:7px 10px;font:500 13px "Noto Sans JP"';
+function renderProfile(){const box=$('profBox');if(!box)return;const p=S.profile;
+ box.innerHTML='<div style="display:grid;gap:8px;min-width:min(300px,70vw)">'
+ +'<label class="h-sub">プレイヤーネーム<br><input id="pfName" type="text" maxlength="20" style="'+PF_IN+';width:100%" value="'+escA(p.name)+'" placeholder="'+escA(fbUser&&fbUser.displayName?fbUser.displayName:'プレイヤー')+'"></label>'
+ +'<label class="h-sub">ID（@ハンドル）<br><span style="display:flex;gap:6px"><input id="pfHandle" type="text" maxlength="15" style="'+PF_IN+';flex:1" value="'+escA(p.handle)+'" placeholder="tonera_taro"><button class="ghost" id="pfClaim">設定</button></span><span class="h-sub">英小文字・数字・_ で3〜15文字。他の人と重複しません。</span></label>'
+ +'<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="h-sub">年齢 <input id="pfAge" type="number" min="0" max="120" style="'+PF_IN+';width:76px" value="'+escA(p.age)+'"></label><button class="ghost" id="pfPubAge">'+(p.pubAge?'年齢：公開中':'年齢：非公開')+'</button></span>'
+ +'<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="h-sub">性別 <select id="pfGender" style="'+PF_IN+'"><option value="">未設定</option>'+['男性','女性','その他'].map(g=>'<option '+(p.gender==g?'selected':'')+'>'+g+'</option>').join('')+'</select></label><button class="ghost" id="pfPubGender">'+(p.pubGender?'性別：公開中':'性別：非公開')+'</button></span>'
+ +'</div>';
+ $('pfName').onchange=e=>{S.profile.name=e.target.value.trim();save();renderAccount();syncPubProfile();toast('プレイヤーネームを保存しました')};
+ $('pfAge').onchange=e=>{S.profile.age=e.target.value;save();syncPubProfile()};
+ $('pfGender').onchange=e=>{S.profile.gender=e.target.value;save();syncPubProfile()};
+ $('pfPubAge').onclick=()=>{S.profile.pubAge=!S.profile.pubAge;save();renderProfile();syncPubProfile()};
+ $('pfPubGender').onclick=()=>{S.profile.pubGender=!S.profile.pubGender;save();renderProfile();syncPubProfile()};
+ $('pfClaim').onclick=async()=>{const h=$('pfHandle').value.trim().toLowerCase();
+  if(!/^[a-z0-9_]{3,15}$/.test(h)){toast('IDは英小文字・数字・_ で3〜15文字にしてね');return}
+  if(h===S.profile.handle){toast('そのIDはすでに設定されています');return}
+  await claimHandle(h)}}
+async function claimHandle(h){if(!fbUser||!fbDb){toast('IDの設定にはログインが必要です');return}
+ const ref=fbDb.collection('handles').doc(h);
+ try{const r=await fbDb.runTransaction(async tx=>{const snap=await tx.get(ref);
+   if(snap.exists)return snap.data().uid===fbUser.uid?'same':'taken';
+   const old=S.profile.handle;
+   if(old&&old!==h){const oref=fbDb.collection('handles').doc(old);const osnap=await tx.get(oref);if(osnap.exists&&osnap.data().uid===fbUser.uid)tx.delete(oref)}
+   tx.set(ref,{uid:fbUser.uid});return 'ok'});
+  if(r==='taken'){toast('そのIDは他の人が使っています');return}
+  if(r==='same'){toast('そのIDはすでに設定されています');return}
+  S.profile.handle=h;save();renderProfile();renderAccount();syncPubProfile();toast('ID @'+h+' を設定しました')}
+ catch(e){toast('IDを設定できませんでした')}}
+async function syncPubProfile(){if(!fbUser||!fbDb)return;const p=S.profile||{};
+ try{await fbDb.collection('pub').doc(fbUser.uid).set({name:dispName(),handle:p.handle||null,age:p.pubAge?(p.age||null):null,gender:p.pubGender?(p.gender||null):null})}catch(e){}}
 fbInit();
 
 </script>
