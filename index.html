@@ -1246,11 +1246,12 @@ function dispName(){return (S.profile&&S.profile.name)||(fbUser&&fbUser.displayN
 const escA=s=>String(s||'').replace(/"/g,'&quot;');
 const PF_IN='background:rgba(255,255,255,.06);border:1px solid rgba(244,239,231,.18);color:#f4efe7;border-radius:8px;padding:7px 10px;font:500 13px "Noto Sans JP"';
 function renderProfile(){const box=$('profBox');if(!box)return;const p=S.profile;
- box.innerHTML='<div style="display:grid;gap:8px;min-width:min(300px,70vw)">'
- +'<label class="h-sub">プレイヤーネーム<br><input id="pfName" type="text" maxlength="20" style="'+PF_IN+';width:100%" value="'+escA(p.name)+'" placeholder="'+escA(fbUser&&fbUser.displayName?fbUser.displayName:'プレイヤー')+'"></label>'
- +'<label class="h-sub">ID（@ハンドル）<br><span style="display:flex;gap:6px"><input id="pfHandle" type="text" maxlength="15" style="'+PF_IN+';flex:1" value="'+escA(p.handle)+'" placeholder="tonera_taro"><button class="ghost" id="pfClaim">設定</button></span><span class="h-sub">英小文字・数字・_ で3〜15文字。他の人と重複しません。</span></label>'
- +'<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="h-sub">年齢 <input id="pfAge" type="number" min="0" max="120" style="'+PF_IN+';width:76px" value="'+escA(p.age)+'"></label><button class="ghost" id="pfPubAge">'+(p.pubAge?'年齢：公開中':'年齢：非公開')+'</button></span>'
- +'<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="h-sub">性別 <select id="pfGender" style="'+PF_IN+'"><option value="">未設定</option>'+['男性','女性','その他'].map(g=>'<option '+(p.gender==g?'selected':'')+'>'+g+'</option>').join('')+'</select></label><button class="ghost" id="pfPubGender">'+(p.pubGender?'性別：公開中':'性別：非公開')+'</button></span>'
+ const CHIP='padding:5px 12px;font-size:11px;border-radius:999px';
+ box.innerHTML='<div style="display:grid;gap:10px;width:min(330px,80vw)">'
+ +'<div><div class="h-sub" style="margin-bottom:4px">プレイヤーネーム</div><input id="pfName" type="text" maxlength="20" style="'+PF_IN+';width:100%" value="'+escA(p.name)+'" placeholder="'+escA(fbUser&&fbUser.displayName?fbUser.displayName:'プレイヤー')+'"></div>'
+ +'<div><div class="h-sub" style="margin-bottom:4px">ID（@ハンドル）</div><div style="display:flex;gap:6px"><input id="pfHandle" type="text" maxlength="15" style="'+PF_IN+';flex:1;min-width:0" value="'+escA(p.handle)+'" placeholder="tonera_taro"><button class="ghost" id="pfClaim" style="padding:7px 14px;font-size:12px">設定</button></div><div class="h-sub" style="margin-top:4px">英小文字・数字・_ の3〜15文字（重複不可）</div></div>'
+ +'<div style="display:flex;align-items:center;gap:8px"><span class="h-sub" style="width:34px;flex:none">年齢</span><input id="pfAge" type="number" min="0" max="120" style="'+PF_IN+';width:72px" value="'+escA(p.age)+'"><button class="ghost" id="pfPubAge" style="'+CHIP+'">'+(p.pubAge?'公開中':'非公開')+'</button></div>'
+ +'<div style="display:flex;align-items:center;gap:8px"><span class="h-sub" style="width:34px;flex:none">性別</span><select id="pfGender" style="'+PF_IN+'"><option value="">未設定</option>'+['男性','女性','その他'].map(g=>'<option '+(p.gender==g?'selected':'')+'>'+g+'</option>').join('')+'</select><button class="ghost" id="pfPubGender" style="'+CHIP+'">'+(p.pubGender?'公開中':'非公開')+'</button></div>'
  +'</div>';
  $('pfName').onchange=e=>{S.profile.name=e.target.value.trim();save();renderAccount();syncPubProfile();toast('プレイヤーネームを保存しました')};
  $('pfAge').onchange=e=>{S.profile.age=e.target.value;save();syncPubProfile()};
