@@ -339,7 +339,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
   </section>
 
   <section class="view" id="v-journey">
-    <div class="jhead"><div><div class="label">THE JOURNEY</div><div class="h-title">旅路</div><div class="h-sub">テンポ100%で★2を取ると次へ。翌日以降の習得テスト（リズムモード★3）でスタンプが押される。</div></div><div class="grades" id="gTabs"></div></div>
+    <div class="jhead"><div><div class="label">THE JOURNEY</div><div class="h-title">旅路</div><div class="h-sub">テストモード（テンポ100%）で★2を取ると次へ。翌日以降の習得テスト（テストモード★3）でスタンプが押される。</div></div><div class="grades" id="gTabs"></div></div>
     <div class="scroll" style="flex:1"><div id="gInfo"></div><div class="jgrid" id="jGrid"></div></div>
   </section>
 
@@ -632,7 +632,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t
 
 /* ===================== RENDER ===================== */
 function header(){const g=Math.min(unlockedGrade(),Math.max(...LESSONS.map(l=>l.g))),ls=lessonsOf(g);$('hGrade').innerHTML=`G${g}<small>${GRADES[g].name}</small>`;
- const m=ls.filter(l=>L(l.id).mastered).length;$('hCheck').textContent=ls.length?`昇級チェック ${m} / ${ls.length}`:'次のグレードは近日収録';$('hBar').style.width=(ls.length?m/ls.length*100:100)+'%';
+ const m=ls.filter(l=>L(l.id).clearDate).length;$('hCheck').textContent=ls.length?`昇級チェック ${m} / ${ls.length}`:'次のグレードは近日収録';$('hBar').style.width=(ls.length?m/ls.length*100:100)+'%';
  $('hPts').textContent=fmt(S.points);$('hStreak').textContent=S.streak}
 function testsDue(){return LESSONS.filter(l=>{const s=L(l.id);return s.clearDate&&!s.mastered&&s.clearDate<today()})}
 function nextLesson(){return LESSONS.find(l=>!l.side&&isUnlocked(l)&&!L(l.id).clearDate)}
@@ -642,7 +642,7 @@ function devSkipAll(){LESSONS.forEach(devClear);save();toast('開発者用：全
 function devAddPts(){addPts(10000);save();toast('開発者用：+10,000P')}
 function session(){const hd=S.hanon.daily==today(),due=testsDue(),nx=nextLesson();
  const steps=[['ハノン道場',hd],[due.length?'習得テスト '+due.length:'習得テスト',due.length==0],['新規レッスン',!nx]];
- let act;if(!hd)act={k:'dojo',t:'ハノン道場 No.01',m:'毎日の準備運動 ・ 約2分'};else if(due.length)act={k:'test',l:due[0],t:due[0].title,m:'習得テスト ・ リズムモード ★3 で合格'};else if(nx)act={k:'lesson',l:nx,t:nx.title,m:`G${nx.g} ・ ${nx.meta}`};else{const r=LESSONS.filter(isUnlocked).sort((a,b)=>L(a.id).stars-L(b.id).stars)[0];act={k:'review',l:r,t:r.title,m:'復習 ・ ★を伸ばそう'}}
+ let act;if(!hd)act={k:'dojo',t:'ハノン道場 No.01',m:'毎日の準備運動 ・ 約2分'};else if(due.length)act={k:'test',l:due[0],t:due[0].title,m:'習得テスト ・ テストモード ★3 で合格'};else if(nx)act={k:'lesson',l:nx,t:nx.title,m:`G${nx.g} ・ ${nx.meta}`};else{const r=LESSONS.filter(isUnlocked).sort((a,b)=>L(a.id).stars-L(b.id).stars)[0];act={k:'review',l:r,t:r.title,m:'復習 ・ ★を伸ばそう'}}
  return{steps,act,cur:steps.findIndex(s=>!s[1])}}
 function renderHome(){const h=new Date().getHours();$('greet').textContent=h<11?'おはよう、旅を始めよう。':h<18?'今日も、旅を続けよう。':'夜の一曲を、静かに。';
  $('roomLine').textContent=`${ROOMS[effRoom()].name} ― ${ROOMS[effRoom()].sub}`;
@@ -679,10 +679,10 @@ function renderJourney(){$('gTabs').innerHTML=GRADES.map(g=>`<button class="ghos
  $('jGrid').querySelectorAll('.lesson:not(.locked)').forEach(b=>b.onclick=()=>{const l2=LESSONS.find(l=>l.id==b.dataset.id);if(l2.full)openSongRoom(l2);else pickMode(l2)})}
 function pickMode(l){const s=L(l.id),test=s.clearDate&&!s.mastered&&s.clearDate<today();
  $('rBox').innerHTML=`<div class="label">LESSON</div><div style="font:700 24px 'Noto Sans JP';margin:8px 0 4px">${l.title}</div><div class="h-sub">${l.meta}</div>
- ${test?'<div class="chip gold" style="display:inline-block;margin-top:14px">習得テスト受験可 ・ リズムモードで★3</div>':''}
+ ${test?'<div class="chip gold" style="display:inline-block;margin-top:14px">習得テスト受験可 ・ テストモードで★3</div>':''}
  <div class="mbtns" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:24px">
- <button class="glass lesson" style="min-height:0" data-m="learn"><div class="no">LEARN</div><h3>学習モード</h3><div class="meta">正しい音を弾くまでノーツが待つ。ミス5%以内（★2）で次へ。</div></button>
- <button class="glass lesson" style="min-height:0" data-m="rhythm"><div class="no">RHYTHM</div><h3>リズムモード${test?'（習得テスト）':''}</h3><div class="meta">ノーツは止まらない。Perfect ±80ms ／ Great ±180ms。</div></button><button class="glass lesson" style="min-height:0" data-m="score"><div class="no">SCORE ATTACK</div><h3>スコアアタック</h3><div class="meta">厳密判定 Critical ±30ms／Perfect ±60ms／Great ±110ms／Good ±160ms。100万点満点・ベストスコア保存。ランキングイベント仕様。</div></button><button class="glass lesson" style="min-height:0" data-m="free"><div class="no">FREE</div><h3>採点なし練習</h3><div class="meta">判定・スコアなし。巻き戻し／一時停止つきで気軽に弾ける。</div></button></div>
+ <button class="glass lesson" style="min-height:0" data-m="rhythm"><div class="no">TEST</div><h3>テストモード${test?'（習得テスト）':''}</h3><div class="meta">ノーツは止まらない。Perfect ±80ms ／ Great ±180ms。★2以上で次のレッスンへ進める。</div></button>
+ <button class="glass lesson" style="min-height:0" data-m="learn"><div class="no">LEARN</div><h3>学習モード</h3><div class="meta">正しい音を弾くまでノーツが待つ。音と運指の確認用（進級はテストモードで）。</div></button><button class="glass lesson" style="min-height:0" data-m="score"><div class="no">SCORE ATTACK</div><h3>スコアアタック</h3><div class="meta">厳密判定 Critical ±30ms／Perfect ±60ms／Great ±110ms／Good ±160ms。100万点満点・ベストスコア保存。ランキングイベント仕様。</div></button><button class="glass lesson" style="min-height:0" data-m="free"><div class="no">FREE</div><h3>採点なし練習</h3><div class="meta">判定・スコアなし。巻き戻し／一時停止つきで気軽に弾ける。</div></button></div>
  <div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>`;
  $('result').classList.add('on');$('mClose').onclick=()=>$('result').classList.remove('on');
  $('rBox').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{$('result').classList.remove('on');startLesson(l,b.dataset.m,{test:test&&b.dataset.m=='rhythm'})})}
@@ -717,7 +717,7 @@ function price(it){const base=it.price||GRADES[it.g].shop;const u=unlockedGrade(
 function renderShop(){$('shopPts').textContent='所持 '+fmt(S.points)+'P';
  $('shopGrid').innerHTML=SHOP.map(it=>{const own=S.owned[it.id]!=null,pr=price(it);
   return `<div class="glass item ${it.feature?'feature':''}"><div class="row"><span class="chip ${it.main?'':'gold'}">G${it.g} ${it.main?'メインで解放':'ショップ限定'}</span>${it.feature?'<span class="chip gold">NORTH STAR</span>':''}</div><div class="comp">${it.comp}</div><h3>${it.title}</h3>${it.feature?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,S.points/50)}%"></i></div><div class="h-sub" style="font-size:12px">先行価格。メイン最終到達でも無料で手に入る。</div>`:''}
-  <div class="row" style="margin-top:auto"><div class="price">${own?'<span style="font-size:14px;color:var(--gold)">所有</span>':pr.free?'<span style="font-size:14px;color:var(--gold)">解放済み</span>':(pr.p<pr.base?`<s>${fmt(pr.base)}</s>`:'')+fmt(pr.p)+'<small style="font-size:12px">P</small>'}</div><button class="ghost" data-listen="${it.id}">試聴</button>${own?`<button class="cta" data-play="${it.id}">練習する</button>`:pr.free?`<button class="cta" data-play="${it.id}">練習する</button>`:`<button class="ghost" data-buy="${it.id}" ${S.points<pr.p?'disabled style="opacity:.4"':''}>購入</button>`}</div></div>`}).join('');
+  <div class="row" style="margin-top:auto"><div class="price">${own?'<span style="font-size:14px;color:var(--gold)">所有</span>':pr.free?'<span style="font-size:14px;color:var(--gold)">所有</span>':(pr.p<pr.base?`<s>${fmt(pr.base)}</s>`:'')+fmt(pr.p)+'<small style="font-size:12px">P</small>'}</div><button class="ghost" data-listen="${it.id}">試聴</button>${own?`<button class="cta" data-play="${it.id}">練習する</button>`:pr.free?`<button class="cta" data-play="${it.id}">練習する</button>`:`<button class="ghost" data-buy="${it.id}" ${S.points<pr.p?'disabled style="opacity:.4"':''}>購入</button>`}</div></div>`}).join('');
  $('shopGrid').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy));
  $('shopGrid').querySelectorAll('[data-listen]').forEach(b=>b.onclick=()=>listenShop(b.dataset.listen));  $('shopGrid').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const l=shopLesson(SHOP.find(x=>x.id==b.dataset.play));if(l)openSongRoom(l);else toast('演奏データは準備中')});
  const vis=S.grade>=4,msOpen=L('g5-3').mastered;
@@ -865,12 +865,12 @@ function startPlay(song,mode,opt){audio();if(ac.state=='suspended')ac.resume();
    updHud()}};
  P.autoPedal=mode=='demo'&&!(opt&&(opt.hanon||opt.noAutoPedal));P.paused=false;
  $('play').classList.add('on');$('pTitle').textContent=song.title;
- $('pMode').textContent=(opt.hanon?'HANON DOJO':opt.test?'MASTERY TEST':opt.skip!=null?'SKIP TEST':mode=='learn'?'LEARN MODE':mode=='free'?'FREE MODE':'RHYTHM MODE');
+ $('pMode').textContent=(opt.hanon?'HANON DOJO':opt.test?'MASTERY TEST':opt.skip!=null?'SKIP TEST':mode=='learn'?'LEARN MODE':mode=='free'?'FREE MODE':'TEST MODE');
  const tm=opt.hanon||opt.test||opt.skip!=null||opt.lockTempo?[]:[.5,.75,1];$('pTempo').innerHTML=tm.map(t=>`<button class="ghost ${t==1?'sel':''}" data-t="${t}">${t*100}%</button>`).join('');
  $('pTempo').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;$('pTempo').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x==b));if(P.started&&!P.waiting&&(P.mode=='demo'||P.mode=='free'))setPlayTempo(t);else{P.tempo=t;updReady()}});
  $('pScoreL').textContent=mode=='learn'?'MISTAKES':mode=='score'?'SCORE':mode=='free'?'NO SCORE':'COMBO';$('cd').textContent='';syncMetroUI();
  updReady();$('ready').style.display='block';updHud();resize();requestAnimationFrame(loop)}
-function updReady(){if(!P)return;$('readySub').textContent=(P.mode=='learn'?'学習モード':P.mode=='score'?'スコアアタック':P.mode=='free'?'採点なし練習':'リズムモード')+` ・ ♩=${Math.round(P.song.bpm*P.tempo)}`+(P.tempo<1&&P.song.lesson&&!P.song.lesson.free?' ・ 練習扱い（進行には100%が必要）':'')+' ・ 4拍のカウントのあと始まる'+(midiAcc&&$('mname').textContent!='未接続'?'':' ・ PCキーは A ／ 画面の鍵盤も可')}
+function updReady(){if(!P)return;$('readySub').textContent=(P.mode=='learn'?'学習モード':P.mode=='score'?'スコアアタック':P.mode=='free'?'採点なし練習':'テストモード')+` ・ ♩=${Math.round(P.song.bpm*P.tempo)}`+(P.tempo<1&&P.song.lesson&&!P.song.lesson.free?' ・ 練習扱い（進行には100%が必要）':'')+' ・ 4拍のカウントのあと始まる'+(midiAcc&&$('mname').textContent!='未接続'?'':' ・ PCキーは A ／ 画面の鍵盤も可')}
 function beginCount(){if(!P||!P.waiting)return;P.waiting=false;$('ready').style.display='none';if(P.mode=='demo'||P.mode=='free'){$('transport').style.display='flex';$('tpPedal').style.display=P.mode=='demo'?'':'none';$('tpPedal').textContent='ペダル '+(P.autoPedal?'ON':'OFF');$('tpPlay').textContent='⏸ 一時停止';$('tpVolWrap').style.display=(P.mode=='demo'||P.mode=='free')?'flex':'none';$('tpGuide').style.display=P.mode=='free'?'':'none';$('tpGuide').textContent='ガイド '+(P.guide?'ON':'OFF');$('tpRec').style.display=(P.opt&&P.opt.rec)?'':'none';$('tpVol').value=Math.round((S.set.demoVol==null?1:S.set.demoVol)*100)}if(P.mode!='demo'&&P.mode!='free'){$('pTempo').style.pointerEvents='none';$('pTempo').style.opacity=.5}
  const a=audio();P.bps=P.song.bpm*P.tempo/60;P.aStart=a.currentTime+.1;P.pStart=performance.now()+100;clearInterval(window._mt);window._mt=setInterval(metro,20);P.beat=-4;P.nextTick=-4;P.last=performance.now();P.t0=performance.now();P.started=true}
 function metro(){if(!P||!P.started||P.paused)return;const a=ac,bps=P.bps,el=(a.currentTime-P.aStart)*bps-4;const cd=$('cd');cd.textContent=el<0?Math.min(4,Math.ceil(-el)):'';
@@ -1093,19 +1093,19 @@ function finish(){const p=P;P=null;const ms=performance.now()-p.t0;resetPlayUI()
  const s=L(l.id),G=GRADES[l.g];
  if(p.opt.skip!=null){if(st==3){lessonsOf(p.opt.skip).forEach(x=>{const y=L(x.id);if(!y.clearDate){y.clearDate=d;y.stars=Math.max(y.stars,1)}});msg='飛び級成功。このグレードのレッスンをすべてクリア扱いにした。習得テストは翌日以降。'}else msg='飛び級は★3が必要。もう一度挑戦するか、順番に進もう。';showResult(p,st,acc,earn,msg);afterProgress();return}
  const full=p.tempo>=1,d2=d;const cnt=s.plays[d]||0;const decay=[1,.5,.25,0][Math.min(3,cnt)];
- if(!full){s.pplays=s.pplays||{};const pc=s.pplays[d]||0;s.pplays[d]=pc+1;const pp=st>=1?Math.round(G.clear*.25*[1,.5,.25,0][Math.min(3,pc)]):0;if(pp)earn.push([`練習（テンポ${Math.round(p.tempo*100)}%）`,pp]);msg=`テンポ${Math.round(p.tempo*100)}%は練習扱い。100%で★2を取ると次のレッスンに進める。`;p.practice=true}
+ if(!full){s.pplays=s.pplays||{};const pc=s.pplays[d]||0;s.pplays[d]=pc+1;const pp=st>=1?Math.round(G.clear*.25*[1,.5,.25,0][Math.min(3,pc)]):0;if(pp)earn.push([`練習（テンポ${Math.round(p.tempo*100)}%）`,pp]);msg=`テンポ${Math.round(p.tempo*100)}%は練習扱い。100%のテストモードで★2を取ると次のレッスンに進める。`;p.practice=true}
  else if(p.opt.test){s.plays[d]=cnt+1;s.stars=Math.max(s.stars,st);s.best=Math.max(s.best,acc);
   if(st==3){s.mastered=true;earn.push(['習得テスト合格',20+G.clear]);msg='習得スタンプを獲得。';if(l.full&&!S.fullBonus[l.id]){S.fullBonus[l.id]=1;earn.push(['曲の通し 初合格',G.full])}}
   else{if(st>=1)earn.push(['クリア',Math.round(G.clear*decay)]);msg='習得テストは★3で合格。テストは何度でも受けられる。'}}
- else if(st>=2){const first=!s.clearDate;s.plays[d]=cnt+1;
-  const base=Math.round(G.clear*decay),sb=Math.round((st==3?G.clear:G.clear/2)*decay);
-  earn.push([`クリア${decay<1?`（周回 ${decay*100}%）`:''}`,base]);earn.push([`★${st} ボーナス`,sb]);
+ else if(st>=2){const first=!s.clearDate&&p.mode=='rhythm';s.plays[d]=cnt+1;
+  const base=p.mode=='rhythm'?Math.round(G.clear*decay):0,sb=Math.round((st==3?G.clear:G.clear/2)*decay);
+  if(base)earn.push([`クリア${decay<1?`（周回 ${decay*100}%）`:''}`,base]);earn.push([`★${st} ボーナス`,sb]);
   if(first){s.clearDate=d;earn.push(['初クリア',G.first])}
   if(l.full&&p.mode=='rhythm'&&!S.fullBonus[l.id]){S.fullBonus[l.id]=1;earn.push(['曲の通し 初合格',G.full])}
   s.stars=Math.max(s.stars,st);s.best=Math.max(s.best,acc);
-  msg=first?(isUnlocked(LESSONS[LESSONS.indexOf(l)+1]||l)?'次のレッスンが開いた。':'')+'翌日以降、リズムモード★3で習得テストに挑戦できる。':(st==3?'':'★3は習得テストで。')}
+  msg=p.mode=='rhythm'?(first?(isUnlocked(LESSONS[LESSONS.indexOf(l)+1]||l)?'次のレッスンが開いた。':'')+'翌日以降、テストモード★3で習得テストに挑戦できる。':(st==3?'':'★3は習得テストで。')):'進級はテストモードで★2以上が条件。その調子でテストモードに挑戦しよう。'}
  else{if(st==1){s.plays[d]=cnt+1;s.stars=Math.max(s.stars,1);s.best=Math.max(s.best,acc)}
-  msg=p.mode=='learn'?'ミスを5%以内に抑えると★2。次のレッスンはその先。':'正確さ75%以上で★2。テンポを落として練習するか、学習モードで確認しよう。'}
+  msg=p.mode=='learn'?'ミスを5%以内に抑えると★2。進級はテストモードで★2を取ると確定する。':'正確さ75%以上で★2。テンポを落として練習するか、学習モードで確認しよう。'}
  showResult(p,st,acc,earn,msg);afterProgress()}
 function afterProgress(){const g=calcGrade();if(g>S.grade){S.grade=g;toast(`G${g} ${GRADES[g].name} に昇級`)}cashback();const r=GRADES[Math.min(unlockedGrade(),7)].room;save();if(r>S.room){S.room=r;S.set.roomSel=r;save();setTimeout(()=>{$('revName').textContent=ROOMS[r].name;$('revSub').textContent=ROOMS[r].sub;document.body.classList.remove('dim');setBg(r);$('reveal').classList.add('on')},1200)}}
 $('revOk').onclick=()=>{$('reveal').classList.remove('on');go(view)};
@@ -1144,10 +1144,10 @@ function openSongRoom(l){const s=L(l.id),test=s.clearDate&&!s.mastered&&s.clearD
  $('rBox').innerHTML='<div class="label">SONG ― 曲の練習</div>'
  +'<div style="font:700 24px \'Noto Sans JP\';margin:8px 0 4px">'+l.title+'</div>'
  +'<div class="h-sub">'+l.meta+' ／ A（〜'+mid+'拍）・B（'+mid+'拍〜）の2つのまとまり</div>'
- +(test?'<div class="chip gold" style="display:inline-block;margin-top:14px">習得テスト受験可 ・ リズムモードで★3</div>':'')
+ +(test?'<div class="chip gold" style="display:inline-block;margin-top:14px">習得テスト受験可 ・ テストモードで★3</div>':'')
  +'<div class="mbtns" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:24px">'
- +'<button class="glass lesson" style="min-height:0" data-m="learn"><div class="no">LEARN</div><h3>学習モード</h3><div class="meta">正しい音を弾くまでノーツが待つ。ミス5%以内（★2）で次へ。</div></button>'
- +'<button class="glass lesson" style="min-height:0" data-m="rhythm"><div class="no">RHYTHM</div><h3>リズムモード'+(test?'（習得テスト）':'')+'</h3><div class="meta">ノーツは止まらない。Perfect ±80ms ／ Great ±180ms。</div></button>'
+ +'<button class="glass lesson" style="min-height:0" data-m="rhythm"><div class="no">TEST</div><h3>テストモード'+(test?'（習得テスト）':'')+'</h3><div class="meta">ノーツは止まらない。Perfect ±80ms ／ Great ±180ms。★2以上で次のレッスンへ進める。</div></button>'
+ +'<button class="glass lesson" style="min-height:0" data-m="learn"><div class="no">LEARN</div><h3>学習モード</h3><div class="meta">正しい音を弾くまでノーツが待つ。音と運指の確認用（進級はテストモードで）。</div></button>'
  +'<button class="glass lesson" style="min-height:0" data-m="score"><div class="no">SCORE ATTACK</div><h3>スコアアタック</h3><div class="meta">厳密判定 Critical ±30ms／Perfect ±60ms／Great ±110ms／Good ±160ms。100万点満点・ベストスコア保存。ランキングイベント仕様。</div></button><button class="glass lesson" style="min-height:0" data-m="free"><div class="no">FREE</div><h3>採点なし練習</h3><div class="meta">判定・スコアなし。巻き戻し／一時停止つきで気軽に弾ける。</div></button></div>'
  +'<div class="label" style="margin-top:22px">いつでも使える練習</div>'
  +'<div class="mbtns" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px">'
