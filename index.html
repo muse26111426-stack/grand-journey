@@ -259,6 +259,9 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
 
 .sfpick button.sel{outline:2px solid var(--gold)}
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div class="bg" id="bg"></div><div class="shade"></div>
@@ -289,7 +292,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
     <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="#d8b27a" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h4.5a2 2 0 010 4H10"/></svg><div><small>POINTS</small><span id="hPts">0</span> P</div></div>
     <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="#e89a5c" stroke-width="1.6"><path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 1-6 1-9z"/></svg><div><small>STREAK</small><span id="hStreak">1</span> DAYS</div></div>
     <div class="sep"></div>
-    <div class="avatar">H</div>
+    <div class="avatar" id="avatar" title="アカウント">H</div>
   </header>
 
   <section class="view" id="v-home">
@@ -421,6 +424,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
   <section class="view" id="v-settings">
     <div class="jhead"><div><div class="label">SETTINGS</div><div class="h-title">設定</div></div></div>
     <div class="scroll" style="flex:1"><div class="glass panel">
+      <div class="set-row"><div>アカウント<div class="d">ログインすると進行データをクラウドに保存でき、別のPCでも続きから遊べます。データは自分のアカウント専用の領域に保存されます。</div></div><div id="acctBox" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div></div>
       <div class="set-row"><div>MIDI入力<div class="d">接続した機器から自動で受け付ける。複数ある場合は選択。</div></div><select id="sMidi"><option value="">すべての入力</option></select></div>
       <div class="set-row"><div>音量<div class="d">内蔵の発音。電子ピアノ側で鳴らす場合は0に。</div></div><input type="range" id="sVol" min="0" max="1" step=".05"></div>
       <div class="set-row"><div>メトロノーム<div class="d">演奏中ずっと拍を刻む。小節の頭は高い音。演奏画面でも切り替えられる。</div></div><div class="grades" style="align-items:center;gap:14px"><button class="toggle" id="sMetOn"></button><input type="range" id="sMetVol" min="0" max="1" step=".05"></div></div>
@@ -627,7 +631,7 @@ const today=(o=0)=>{const d=new Date(Date.now()+(dayOffset+o)*864e5);return d.ge
 const def=()=>({points:0,streak:0,last:null,lessons:{},hanon:{daily:null,bestE:null,bestT:null,ladder:{},hist:[],tempoBonus:false},owned:{},log:{},grade:0,room:0,fullBonus:{},set:{vol:.6,labels:'doremi',lat:0,midi:'',metro:true,metroVol:.5,demoVol:1,roomSel:null}});
 let S=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||'null')||{});
 S.set=Object.assign(def().set,S.set);
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const save=()=>{S.savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(S));cloudPushDebounced()};
 const L=id=>S.lessons[id]||(S.lessons[id]={stars:0,clearDate:null,mastered:false,plays:{},best:0});
 const lessonsOf=g=>LESSONS.filter(l=>l.g==g&&!l.side);
 function unlockedGrade(){let u=0;for(let g=0;g<7;g++){const ls=lessonsOf(g);if(ls.length&&ls.every(l=>L(l.id).clearDate))u=g+1;else break}return u}
@@ -787,7 +791,7 @@ function renderRecords(){const days=Object.keys(S.log),tot=days.reduce((a,d)=>a+
  const hs=(sb2.hist||[]).slice(-8).reverse();
  sh+=hs.length?'<div style="margin-top:10px">'+hs.map(e=>'<div class="h-sub">'+e.d.slice(5)+'　'+(e.k=='quiz'?'音当て '+SFQ[e.lv].name+'　'+e.v+' / 10':e.k=='dic'?'聴音 '+SFD[e.lv].name+(e.mode=='mov'?'（移動ド）':'')+'　'+e.v+'%':'楽譜書き取り（'+(e.mode=='mov'?'移動ド':'ハ長調')+'）　'+e.v+'%')+'</div>').join('')+'</div>':'<div class="h-sub" style="margin-top:8px">ソルフェージュの記録はまだありません。</div>';
  $('sfRec').innerHTML=sh}
-function renderSettings(){syncMetroUI();$('sVol').value=S.set.vol;$('sLat').value=S.set.lat;$('sLatV').textContent=` 現在 ${S.set.lat}ms`;$('sOct').textContent='基準 C'+(4+pcOct);
+function renderSettings(){renderAccount();syncMetroUI();$('sVol').value=S.set.vol;$('sLat').value=S.set.lat;$('sLatV').textContent=` 現在 ${S.set.lat}ms`;$('sOct').textContent='基準 C'+(4+pcOct);
  $('sLabels').innerHTML=[['doremi','ドレミ'],['cde','CDE'],['none','なし']].map(o=>`<button class="ghost ${S.set.labels==o[0]?'sel':''}" data-l="${o[0]}">${o[1]}</button>`).join('');
  $('sLabels').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.set.labels=b.dataset.l;save();renderSettings()});
  $('rooms').innerHTML=ROOMS.map((r,i)=>`<button style="background-image:url(${BG_IMG[i]})" class="${i==effRoom()?'cur':''}" data-r="${i}"><span>${i+1}. ${r.name}${i>S.room?' ・ 未解放':i==effRoom()?' ・ 選択中':''}</span></button>`).join('');
@@ -1191,7 +1195,37 @@ function showExpr(p){save();
 function login(){const d=today();if(S.last==d)return;S.streak=S.last==today(-1)?S.streak+1:1;S.last=d;addPts(10);save();toast(`ログインボーナス +10P ・ ${S.streak}日連続`)}
 const wv=$('wave');for(let k=0;k<26;k++){const i=document.createElement('i');i.style.height=Math.max(4,40-Math.abs(13-k)*2.6+Math.random()*8)+'px';i.style.animationDelay=(k*.06)+'s';wv.appendChild(i)}
 S.grade=calcGrade();S.room=Math.max(S.room,GRADES[Math.min(unlockedGrade(),7)].room);
-login();cashback();go('home');loadSamples();
+login();cashback();go('home');loadSamples();fbInit();
+
+/* ===================== ACCOUNT / CLOUD SAVE =====================
+   Firebase の設定はコンソールでプロジェクトを作って firebaseConfig を貼ると有効になる。
+   未設定の間はアカウント機能だけ「準備中」表示で、ゲーム本体には影響しない。 */
+const FB_CONFIG=null;
+let fbAuth=null,fbDb=null,fbUser=null,syncTimer=null,lastSyncAt=0;
+function fbReady(){return !!FB_CONFIG&&typeof firebase!='undefined'&&location.protocol.indexOf('http')==0}
+function fbInit(){const av=$('avatar');if(av)av.onclick=()=>go('settings');if(!fbReady()){renderAccount();return}
+ try{if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);fbAuth=firebase.auth();fbDb=firebase.firestore();
+ fbAuth.onAuthStateChanged(u=>{fbUser=u;renderAccount();if(u)cloudPull(true)})}catch(e){renderAccount()}}
+function decideSync(localAt,cloudAt){if(cloudAt==null)return 'upload';if(!localAt)return 'download';return cloudAt>localAt?'download':localAt>cloudAt?'upload':'none'}
+function cloudDoc(){return fbDb.collection('users').doc(fbUser.uid)}
+async function cloudPush(){if(!fbUser||!fbDb)return;try{await cloudDoc().set({data:JSON.stringify(S),savedAt:S.savedAt||Date.now(),app:'tonera'});lastSyncAt=Date.now();renderAccount()}catch(e){}}
+function cloudPushDebounced(){if(!fbUser||!fbDb)return;clearTimeout(syncTimer);syncTimer=setTimeout(cloudPush,4000)}
+async function cloudPull(auto){if(!fbUser||!fbDb)return;try{const snap=await cloudDoc().get();
+ if(!snap.exists){if(auto)cloudPush();else toast('クラウドにデータはまだありません');return}
+ const d=snap.data(),act=decideSync(S.savedAt||0,d.savedAt||0);
+ if(act=='download'){S=Object.assign(def(),JSON.parse(d.data));S.set=Object.assign(def().set,S.set);localStorage.setItem(KEY,JSON.stringify(S));toast('クラウドの進行データを読み込みました');setTimeout(()=>location.reload(),600)}
+ else if(act=='upload'){cloudPush();if(!auto)toast('クラウドへ保存しました')}
+ else if(!auto)toast('クラウドと一致しています')}catch(e){if(!auto)toast('同期に失敗しました')}}
+function fbLogin(){if(!fbReady()){toast('アカウント機能は準備中です');return}fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>toast('ログインに失敗しました'))}
+function fbLogout(){if(fbAuth)fbAuth.signOut()}
+function renderAccount(){const box=$('acctBox'),av=$('avatar');
+ if(av){av.textContent=fbUser?((fbUser.displayName||fbUser.email||'T')[0].toUpperCase()):'H';av.title=fbUser?('ログイン中：'+(fbUser.email||'')):'アカウント'}
+ if(!box)return;
+ if(!FB_CONFIG){box.innerHTML='<span class="h-sub">準備中（接続設定待ち）</span>';return}
+ if(!fbReady()){box.innerHTML='<span class="h-sub">Web版でのみ利用できます</span>';return}
+ if(!fbUser){box.innerHTML='<button class="cta" id="acLogin">Googleでログイン</button>';$('acLogin').onclick=fbLogin;return}
+ box.innerHTML='<span class="h-sub">'+(fbUser.displayName||fbUser.email||'')+' でログイン中'+(lastSyncAt?' ・ 同期済み '+new Date(lastSyncAt).toLocaleTimeString():'')+'</span><button class="ghost" id="acSync">今すぐ同期</button><button class="ghost" id="acOut">ログアウト</button>';
+ $('acSync').onclick=()=>cloudPull(false);$('acOut').onclick=fbLogout}
 
 </script>
 <script>/* ============ SONG ROOM ― お手本・譜読みはいつでも（v1.5） ============ */
