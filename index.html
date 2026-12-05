@@ -692,7 +692,7 @@ function pickMode(l){const s=L(l.id),test=s.clearDate&&!s.mastered&&s.clearDate<
  ${test?'<div class="chip gold" style="display:inline-block;margin-top:14px">習得テスト受験可 ・ テストモードで★3</div>':''}
  <div class="mbtns" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:24px">
  <button class="glass lesson" style="min-height:0" data-m="rhythm"><div class="no">TEST</div><h3>テストモード${test?'（習得テスト）':''}</h3><div class="meta">ノーツは止まらない。Perfect ±80ms ／ Great ±180ms。★2以上で次のレッスンへ進める。</div></button>
- <button class="glass lesson" style="min-height:0" data-m="learn"><div class="no">LEARN</div><h3>学習モード</h3><div class="meta">正しい音を弾くまでノーツが待つ。音と運指の確認用（進級はテストモードで）。</div></button><button class="glass lesson" style="min-height:0" data-m="score"><div class="no">SCORE ATTACK</div><h3>スコアアタック</h3><div class="meta">厳密判定 Critical ±30ms／Perfect ±60ms／Great ±110ms／Good ±160ms。100万点満点・ベストスコア保存。ランキングイベント仕様。</div></button><button class="glass lesson" style="min-height:0" data-m="free"><div class="no">FREE</div><h3>採点なし練習</h3><div class="meta">判定・スコアなし。巻き戻し／一時停止つきで気軽に弾ける。</div></button></div>
+ <button class="glass lesson" style="min-height:0" data-m="learn"><div class="no">LEARN</div><h3>学習モード</h3><div class="meta">正しい音を弾くまでノーツが待つ。音と運指の確認用（進級はテストモードで）。</div></button><button class="glass lesson" style="min-height:0" data-m="score"><div class="no">SCORE ATTACK</div><h3>スコアアタック</h3><div class="meta">厳密判定 Critical ±30ms／Perfect ±60ms／Great ±110ms／Good ±160ms。100万点満点・ベストスコア保存。ランキングイベント仕様。</div></button><button class="glass lesson" style="min-height:0" data-m="free"><div class="no">FREE</div><h3>採点なし練習</h3><div class="meta">判定・スコアなし。巻き戻し／一時停止つきで気軽に弾ける。</div></button>${l.g>=4?'<button class="glass lesson" style="min-height:0" data-m="expr"><div class="no">EXPRESSION</div><h3>表現モード</h3><div class="meta">ノーツが待つので、テンポを自由に揺らして弾ける（ルバート対応）。強弱とテンポの揺れを記録し、レポートと自分の演奏の再生で振り返れる。進級・ポイントには影響しない。</div></button>':''}</div>
  <div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>`;
  $('result').classList.add('on');$('mClose').onclick=()=>$('result').classList.remove('on');
  $('rBox').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{$('result').classList.remove('on');startLesson(l,b.dataset.m,{test:test&&b.dataset.m=='rhythm'})})}
@@ -871,13 +871,15 @@ function startPlay(song,mode,opt){audio();if(ac.state=='suspended')ac.resume();
  const notes=song.notes.map(n=>({...n,hit:false,judge:null})).sort((a,b)=>a.t-b.t||a.m-b.m);
  let lo=Math.min(...notes.map(n=>n.m),60)-2;lo-=lo%12;let hi=Math.max(...notes.map(n=>n.m),60)+2;hi=Math.max(hi,lo+24);hi=hi+(11-hi%12);
  const groups=[...new Set(notes.map(n=>n.t))];
- P={song,mode,opt,notes,groups,gi:0,meter:song.meter||4,nextTick:-4,lo,hi,tempo:(opt&&opt.tempo)||1,beat:-4,last:performance.now(),waiting:true,started:false,combo:0,maxCombo:0,perfect:0,great:0,miss:0,wrong:0,crit:0,good:0,stray:0,wsum:0,score:0,vels:[],diffs:[],fx:[],keyFx:{},t0:performance.now(),end:Math.max(...notes.map(n=>n.t+n.d)),
+ P={song,mode,opt,notes,groups,gi:0,meter:song.meter||4,nextTick:-4,lo,hi,tempo:(opt&&opt.tempo)||1,beat:-4,last:performance.now(),waiting:true,started:false,combo:0,maxCombo:0,perfect:0,great:0,miss:0,wrong:0,crit:0,good:0,stray:0,wsum:0,score:0,vels:[],diffs:[],gEvts:[],exprNotes:[],fx:[],keyFx:{},t0:performance.now(),end:Math.max(...notes.map(n=>n.t+n.d)),
   onNote(m,v,src){
    if(this.waiting){if(m==60)beginCount();return}
    if(!this.started)return;if(this.mode=='demo')return;this.keyFx[m]={t:performance.now(),ok:null};
    if(this.mode=='free'){this.keyFx[m].ok=true;return}
    if(this.mode=='learn'){const g=this.groups[this.gi];if(g==null)return;const pend=this.notes.filter(n=>n.t==g&&!n.hit);const n=pend.find(n=>n.m==m);
     if(n&&this.beat>=0){n.hit=true;n.judge='ok';this.keyFx[m].ok=true;this.combo++;this.maxCombo=Math.max(this.maxCombo,this.combo);if(pend.length==1){this.gi++;this.beat=Math.max(this.beat,g)}}else{this.wrong++;this.combo=0;this.keyFx[m].ok=false}}
+   else if(this.mode=='expr'){const g=this.groups[this.gi];if(g==null)return;const pend=this.notes.filter(n=>n.t==g&&!n.hit);const n=pend.find(n=>n.m==m);
+    if(n&&this.beat>=0){n.hit=true;n.judge='ok';this.keyFx[m].ok=true;this.combo++;this.maxCombo=Math.max(this.maxCombo,this.combo);if(src=='midi')this.vels.push(v);this.exprNotes.push({m:m,v:v||100,t:performance.now(),d:n.d});if(pend.length==1){this.gEvts.push({b:g,t:performance.now()});this.gi++;this.beat=Math.max(this.beat,g)}}else{this.wrong++;this.combo=0;this.keyFx[m].ok=false}}
    else{const bps=this.song.bpm*this.tempo/60,now=this.beat,SC=this.mode=='score',W=SC?160:180;let best=null,bd=1e9;this.notes.forEach(n=>{if(n.hit||n.judge||n.m!=m)return;const d=((now-n.t)/bps)*1000-S.set.lat;if(Math.abs(d)<Math.abs(bd)&&Math.abs(d)<=W){bd=d;best=n}});
     if(best){best.hit=true;const ad=Math.abs(bd);
      if(SC){best.judge=ad<=30?'CRITICAL':ad<=60?'PERFECT':ad<=110?'GREAT':'GOOD';this.wsum+=best.judge=='CRITICAL'?1:best.judge=='PERFECT'?.9:best.judge=='GREAT'?.7:.4;if(best.judge=='CRITICAL')this.crit++;else if(best.judge=='PERFECT')this.perfect++;else if(best.judge=='GREAT')this.great++;else this.good++;this.score=Math.round(1000000*this.wsum/this.notes.length)}
@@ -887,12 +889,12 @@ function startPlay(song,mode,opt){audio();if(ac.state=='suspended')ac.resume();
    updHud()}};
  P.autoPedal=mode=='demo'&&!(opt&&(opt.hanon||opt.noAutoPedal));P.paused=false;
  $('play').classList.add('on');$('pTitle').textContent=song.title;
- $('pMode').textContent=(opt.hanon?'HANON DOJO':opt.test?'MASTERY TEST':opt.skip!=null?'SKIP TEST':mode=='learn'?'LEARN MODE':mode=='free'?'FREE MODE':'TEST MODE');
+ $('pMode').textContent=(opt.hanon?'HANON DOJO':opt.test?'MASTERY TEST':opt.skip!=null?'SKIP TEST':mode=='learn'?'LEARN MODE':mode=='free'?'FREE MODE':mode=='expr'?'EXPRESSION MODE':'TEST MODE');
  const tm=opt.hanon||opt.test||opt.skip!=null||opt.lockTempo?[]:[.5,.75,1];$('pTempo').innerHTML=tm.map(t=>`<button class="ghost ${t==1?'sel':''}" data-t="${t}">${t*100}%</button>`).join('');
  $('pTempo').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;$('pTempo').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x==b));if(P.started&&!P.waiting&&(P.mode=='demo'||P.mode=='free'))setPlayTempo(t);else{P.tempo=t;updReady()}});
- $('pScoreL').textContent=mode=='learn'?'MISTAKES':mode=='score'?'SCORE':mode=='free'?'NO SCORE':'COMBO';$('cd').textContent='';syncMetroUI();
+ $('pScoreL').textContent=mode=='learn'?'MISTAKES':mode=='score'?'SCORE':mode=='free'?'NO SCORE':mode=='expr'?'AVG TEMPO':'COMBO';$('cd').textContent='';syncMetroUI();
  updReady();$('ready').style.display='block';updHud();resize();requestAnimationFrame(loop)}
-function updReady(){if(!P)return;$('readySub').textContent=(P.mode=='learn'?'学習モード':P.mode=='score'?'スコアアタック':P.mode=='free'?'採点なし練習':'テストモード')+` ・ ♩=${Math.round(P.song.bpm*P.tempo)}`+(P.tempo<1&&P.song.lesson&&!P.song.lesson.free?' ・ 練習扱い（進行には100%が必要）':'')+' ・ 4拍のカウントのあと始まる'+(midiAcc&&$('mname').textContent!='未接続'?'':' ・ PCキーは A ／ 画面の鍵盤も可')}
+function updReady(){if(!P)return;$('readySub').textContent=(P.mode=='learn'?'学習モード':P.mode=='score'?'スコアアタック':P.mode=='free'?'採点なし練習':P.mode=='expr'?'表現モード':'テストモード')+` ・ ♩=${Math.round(P.song.bpm*P.tempo)}`+(P.tempo<1&&P.mode!='expr'&&P.song.lesson&&!P.song.lesson.free?' ・ 練習扱い（進行には100%が必要）':'')+' ・ 4拍のカウントのあと始まる'+(midiAcc&&$('mname').textContent!='未接続'?'':' ・ PCキーは A ／ 画面の鍵盤も可')}
 function beginCount(){if(!P||!P.waiting)return;P.waiting=false;$('ready').style.display='none';if(P.mode=='demo'||P.mode=='free'){$('transport').style.display='flex';$('tpPedal').style.display=P.mode=='demo'?'':'none';$('tpPedal').textContent='ペダル '+(P.autoPedal?'ON':'OFF');$('tpPlay').textContent='⏸ 一時停止';$('tpVolWrap').style.display=(P.mode=='demo'||P.mode=='free')?'flex':'none';$('tpGuide').style.display=P.mode=='free'?'':'none';$('tpGuide').textContent='ガイド '+(P.guide?'ON':'OFF');$('tpRec').style.display=(P.opt&&P.opt.rec)?'':'none';$('tpVol').value=Math.round((S.set.demoVol==null?1:S.set.demoVol)*100)}if(P.mode!='demo'&&P.mode!='free'){$('pTempo').style.pointerEvents='none';$('pTempo').style.opacity=.5}
  const a=audio();P.bps=P.song.bpm*P.tempo/60;P.aStart=a.currentTime+.1;P.pStart=performance.now()+100;clearInterval(window._mt);window._mt=setInterval(metro,20);P.beat=-4;P.nextTick=-4;P.last=performance.now();P.t0=performance.now();P.started=true}
 function metro(){if(!P||!P.started||P.paused)return;const a=ac,bps=P.bps,el=(a.currentTime-P.aStart)*bps-4;const cd=$('cd');cd.textContent=el<0?Math.min(4,Math.ceil(-el)):'';
@@ -905,7 +907,7 @@ function syncMetroUI(){['p','s'].forEach(x=>{const o=$(x+'MetOn'),v=$(x+'MetVol'
 ['pMetOn','sMetOn','pMetT'].forEach(id=>$(id).onclick=()=>{S.set.metro=!S.set.metro;save();syncMetroUI()});
 ['pMetVol','sMetVol'].forEach(id=>$(id).oninput=e=>{S.set.metroVol=+e.target.value;if(S.set.metroVol>0&&!S.set.metro)S.set.metro=true;save();syncMetroUI()});
 ['pMetVol','sMetVol'].forEach(id=>$(id).onchange=()=>{if(!P||P.waiting||!P.started)click(true,0)});
-function updHud(){if(!P)return;$('pScore').textContent=P.mode=='learn'?P.wrong:P.mode=='score'?P.score.toLocaleString():P.mode=='free'?'—':P.combo;$('pProg').style.width=Math.max(0,Math.min(100,P.beat/P.end*100))+'%'}
+function updHud(){if(!P)return;$('pScore').textContent=P.mode=='learn'?P.wrong:P.mode=='score'?P.score.toLocaleString():P.mode=='free'?'—':P.mode=='expr'?(P.gEvts.length>1?Math.round(((P.gEvts[P.gEvts.length-1].b-P.gEvts[0].b)/((P.gEvts[P.gEvts.length-1].t-P.gEvts[0].t)/1000)/(P.song.bpm*P.tempo/60))*100)+'%':'—'):P.combo;$('pProg').style.width=Math.max(0,Math.min(100,P.beat/P.end*100))+'%'}
 function resize(){const r=devicePixelRatio;cv.width=innerWidth*r;cv.height=innerHeight*r;cx.setTransform(r,0,0,r,0,0)}
 addEventListener('resize',()=>{if(P)resize()});
 function layout(){const W=innerWidth,H=innerHeight,kh=Math.min(170,H*.22),ky=H-kh-20;const whites=[];for(let m=P.lo;m<=P.hi;m++)if(!isBlack(m))whites.push(m);
@@ -915,19 +917,19 @@ function loop(now){if(!P)return;
  if(P.waiting){P.last=now;draw(now);requestAnimationFrame(loop);return}
  const dt=(now-P.last)/1000;P.last=now;const bps=P.bps;const clockBeat=(now-P.pStart)/1000*bps-4;
  if(P.paused){P.pStart=now-(P.pauseBeat+4)/bps*1000;P.last=now;draw(now);requestAnimationFrame(loop);return}
- if(P.mode=='learn'&&P.beat>=0){const g=P.groups[P.gi];let nb=P.beat+dt*bps;if(g!=null&&nb>g)nb=Math.max(P.beat,g);P.beat=nb}else P.beat=clockBeat;
+ if((P.mode=='learn'||P.mode=='expr')&&P.beat>=0){const g=P.groups[P.gi];let nb=P.beat+dt*bps;if(g!=null&&nb>g)nb=Math.max(P.beat,g);P.beat=nb}else P.beat=clockBeat;
  
  if(P.mode=='demo')P.notes.forEach(n=>{if(!n.hit&&n.t<=P.beat){n.hit=true;n.judge='ok';let d=n.d;if(P.autoPedal){const be=(Math.floor(n.t/P.meter)+1)*P.meter;d=Math.max(d,be-n.t)}tone(n.m,Math.round((n.v||95)*(S.set.demoVol==null?1:S.set.demoVol)),d/P.bps);P.keyFx[n.m]={t:performance.now(),ok:true}}});
  if(P.mode=='free'&&P.guide)P.notes.forEach(n=>{if(!n.guidePlayed&&n.t<=P.beat){n.guidePlayed=true;const be=(Math.floor(n.t/P.meter)+1)*P.meter;const d=Math.max(n.d,be-n.t);tone(n.m,Math.round(95*(S.set.demoVol==null?1:S.set.demoVol)),d/P.bps);P.keyFx[n.m]={t:performance.now(),ok:true}}});
   if(P.mode=='rhythm'||P.mode=='score')P.notes.forEach(n=>{if(!n.hit&&!n.judge&&((P.beat-n.t)/bps)*1000-S.set.lat>(P.mode=='score'?160:180)){n.judge='MISS';P.miss++;P.combo=0;P.fx.push({txt:'MISS',m:n.m,t:now})}});
  draw(now);updHud();
- const done=P.mode=='learn'?P.gi>=P.groups.length&&P.beat>P.end:P.beat>P.end+1.5;
+ const done=(P.mode=='learn'||P.mode=='expr')?P.gi>=P.groups.length&&P.beat>P.end:P.beat>P.end+1.5;
  if(done){if(P.mode=='demo'){demoEnd()}else if(P.mode=='free'){freeEnd()}else finish();return}requestAnimationFrame(loop)}
-function draw(now){const{W,H,kh,ky,keys}=layout(),pxB=Math.max(90,(ky-80)/(P.mode=='learn'?5:6));
+function draw(now){const{W,H,kh,ky,keys}=layout(),pxB=Math.max(90,(ky-80)/((P.mode=='learn'||P.mode=='expr')?5:6));
  cx.clearRect(0,0,W,H);const grd=cx.createLinearGradient(0,0,0,ky);grd.addColorStop(0,'rgba(10,8,6,.2)');grd.addColorStop(1,'rgba(10,8,6,.75)');cx.fillStyle=grd;cx.fillRect(0,0,W,ky);
  for(let m=P.lo;m<=P.hi;m++){const k=keys[m];if(!k||k.b)continue;if(m%12==0){cx.fillStyle='rgba(255,240,220,.08)';cx.fillRect(k.x,0,1,ky)}}
  const b0=Math.floor(P.beat);for(let b=b0;b<b0+12;b++){const y=ky-(b-P.beat)*pxB;if(y<0)break;cx.fillStyle=b%4==0?'rgba(255,240,220,.1)':'rgba(255,240,220,.035)';cx.fillRect(40,y,W-80,1)}
- const nextSet=new Set();if(P.waiting)nextSet.add(60);else if(P.mode=='learn'){const g=P.groups[P.gi];P.notes.forEach(n=>{if(n.t==g&&!n.hit)nextSet.add(n.m)})}
+ const nextSet=new Set();if(P.waiting)nextSet.add(60);else if(P.mode=='learn'||P.mode=='expr'){const g=P.groups[P.gi];P.notes.forEach(n=>{if(n.t==g&&!n.hit)nextSet.add(n.m)})}
  cx.font='600 12px Noto Sans JP';cx.textAlign='center';
  if(!P.waiting)P.notes.forEach(n=>{const k=keys[n.m];if(!k)return;const y1=ky-(n.t-P.beat)*pxB,y0=y1-n.d*pxB+4;if(y0>ky+40||y1<-20)return;
   const w=k.b?k.w:k.w-6,x=k.b?k.x:k.x+3;const Lh=n.h=='L';let c1=Lh?'#a9c1dc':'#f0d4a2',c2=Lh?'#5f7da0':'#b8874a';
@@ -1112,6 +1114,7 @@ function finish(){const p=P;P=null;const ms=performance.now()-p.t0;resetPlayUI()
     if(p.song.bpm>=108&&!S.hanon.tempoBonus){S.hanon.tempoBonus=true;earn.push(['第1部 目標テンポ初習得',100])}}}
   S.hanon.hist.push({d,e:even,t:tsd,acc:Math.round(acc)});msg=even==null?'粒の揃いはMIDI鍵盤で計測される':`粒の揃い ${even} ／ タイミング ±${tsd??'--'}ms`;
   showResult(p,st,acc,earn,msg);return}
+ if(p.mode=='expr'){showExpr(p);return}
  const l=p.song.lesson;if(!l||l.free){showResult(p,st,acc,earn,'ライブラリ練習');return}
  const s=L(l.id),G=GRADES[l.g];
  if(p.opt.skip!=null){if(st==3){lessonsOf(p.opt.skip).forEach(x=>{const y=L(x.id);if(!y.clearDate){y.clearDate=d;y.stars=Math.max(y.stars,1)}});msg='飛び級成功。このグレードのレッスンをすべてクリア扱いにした。習得テストは翌日以降。'}else msg='飛び級は★3が必要。もう一度挑戦するか、順番に進もう。';showResult(p,st,acc,earn,msg);afterProgress();return}
@@ -1144,6 +1147,25 @@ function showResult(p,st,acc,earn,msg){const tot=earn.reduce((a,e)=>a+e[1],0);if
  $('result').classList.add('on');$('rOk').onclick=()=>{$('result').classList.remove('on');render()};
  $('rAgain').onclick=()=>{$('result').classList.remove('on');p.opt.hanon?startHanon():startPlay(p.song,p.mode,p.opt)}}
 
+let EXPRT=[];
+function showExpr(p){save();
+ const ev=p.gEvts||[],bps=p.song.bpm*p.tempo/60;let avgT=null,rub=null;
+ if(ev.length>1){const db=ev[ev.length-1].b-ev[0].b,dt=(ev[ev.length-1].t-ev[0].t)/1000;if(db>0&&dt>0)avgT=(db/dt)/bps;
+  const rs=[];for(let i=1;i<ev.length;i++){const dbb=ev[i].b-ev[i-1].b,dtt=(ev[i].t-ev[i-1].t)/1000;if(dbb>0&&dtt>0)rs.push((dbb/dtt)/bps)}
+  if(rs.length>1)rub=Math.round(sd(rs)*100)}
+ const vs=p.vels||[];const dyn=vs.length>4?Math.max.apply(null,vs)-Math.min.apply(null,vs):null;
+ const rows=[['平均テンポ',avgT?('♩='+(Math.round(p.song.bpm*p.tempo*avgT))+'（'+Math.round(avgT*100)+'%）'):'--'],['テンポの揺れ',rub!=null?'±'+rub+'%':'--'],['強弱の幅',dyn!=null?dyn+' / 127':'MIDI鍵盤で計測'],['ミス',p.wrong],['NOTES',p.notes.length],['最大コンボ',p.maxCombo]];
+ $('rBox').innerHTML=`<div class="label">EXPRESSION</div><div style="font:700 24px 'Noto Sans JP';margin-top:8px">${p.song.title}</div>
+ <div class="h-sub" style="margin:10px 0">表現モードのレポート。進級・ポイントには影響しません。</div>
+ <div class="rgridm">${rows.map(k=>`<div>${k[0]}<b>${k[1]}</b></div>`).join('')}</div>
+ <div class="h-sub" style="margin-bottom:12px">${rub==null?'':rub<8?'かなりインテンポな演奏。狙って間を取るのも表現のうち。':rub<20?'自然な揺れのある演奏。':'大きくテンポを揺らした演奏。お手本と聴き比べて、狙った揺れか確かめてみよう。'}</div>
+ <div class="mbtns"><button class="ghost" id="rExprPlay">▶ 自分の演奏を聴く</button><button class="ghost" id="rAgain">もう一度</button><button class="cta" id="rOk">続ける</button></div>`;
+ $('result').classList.add('on');
+ const stopT=()=>{EXPRT.forEach(clearTimeout);EXPRT=[]};
+ $('rOk').onclick=()=>{stopT();$('result').classList.remove('on');render()};
+ $('rAgain').onclick=()=>{stopT();$('result').classList.remove('on');startPlay(p.song,p.mode,p.opt)};
+ $('rExprPlay').onclick=()=>{stopT();const ns=p.exprNotes||[];if(!ns.length)return;const t0=ns[0].t;ns.forEach(e=>{EXPRT.push(setTimeout(()=>tone(e.m,e.v||100,Math.max(.3,e.d/bps)),e.t-t0))})}}
+
 /* ===================== BOOT ===================== */
 function login(){const d=today();if(S.last==d)return;S.streak=S.last==today(-1)?S.streak+1:1;S.last=d;addPts(10);save();toast(`ログインボーナス +10P ・ ${S.streak}日連続`)}
 const wv=$('wave');for(let k=0;k<26;k++){const i=document.createElement('i');i.style.height=Math.max(4,40-Math.abs(13-k)*2.6+Math.random()*8)+'px';i.style.animationDelay=(k*.06)+'s';wv.appendChild(i)}
@@ -1171,7 +1193,7 @@ function openSongRoom(l){const s=L(l.id),test=s.clearDate&&!s.mastered&&s.clearD
  +'<div class="mbtns" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:24px">'
  +'<button class="glass lesson" style="min-height:0" data-m="rhythm"><div class="no">TEST</div><h3>テストモード'+(test?'（習得テスト）':'')+'</h3><div class="meta">ノーツは止まらない。Perfect ±80ms ／ Great ±180ms。★2以上で次のレッスンへ進める。</div></button>'
  +'<button class="glass lesson" style="min-height:0" data-m="learn"><div class="no">LEARN</div><h3>学習モード</h3><div class="meta">正しい音を弾くまでノーツが待つ。音と運指の確認用（進級はテストモードで）。</div></button>'
- +'<button class="glass lesson" style="min-height:0" data-m="score"><div class="no">SCORE ATTACK</div><h3>スコアアタック</h3><div class="meta">厳密判定 Critical ±30ms／Perfect ±60ms／Great ±110ms／Good ±160ms。100万点満点・ベストスコア保存。ランキングイベント仕様。</div></button><button class="glass lesson" style="min-height:0" data-m="free"><div class="no">FREE</div><h3>採点なし練習</h3><div class="meta">判定・スコアなし。巻き戻し／一時停止つきで気軽に弾ける。</div></button></div>'
+ +'<button class="glass lesson" style="min-height:0" data-m="score"><div class="no">SCORE ATTACK</div><h3>スコアアタック</h3><div class="meta">厳密判定 Critical ±30ms／Perfect ±60ms／Great ±110ms／Good ±160ms。100万点満点・ベストスコア保存。ランキングイベント仕様。</div></button><button class="glass lesson" style="min-height:0" data-m="free"><div class="no">FREE</div><h3>採点なし練習</h3><div class="meta">判定・スコアなし。巻き戻し／一時停止つきで気軽に弾ける。</div></button>'+(l.g>=4?'<button class="glass lesson" style="min-height:0" data-m="expr"><div class="no">EXPRESSION</div><h3>表現モード</h3><div class="meta">ノーツが待つので、テンポを自由に揺らして弾ける（ルバート対応）。強弱とテンポの揺れを記録し、レポートと自分の演奏の再生で振り返れる。進級・ポイントには影響しない。</div></button>':'')+'</div>'
  +'<div class="label" style="margin-top:22px">いつでも使える練習</div>'
  +'<div class="mbtns" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px">'
  +'<button class="cta" data-demo="1">▶ お手本を聴く</button>'
