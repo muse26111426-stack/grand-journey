@@ -63,7 +63,7 @@ body.dim .bg div{filter:blur(6px)}
 .stat svg{width:22px;height:22px}
 .pop{animation:pop .5s}
 @keyframes pop{40%{transform:scale(1.18);color:#ffe2b0}}
-.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#e6c99b,#7d5a39);display:grid;place-items:center;font:600 17px "Cormorant Garamond";color:#1b150f;border:2px solid rgba(255,255,255,.3)}
+.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#e6c99b,#7d5a39);display:grid;place-items:center;font:600 17px "Cormorant Garamond";color:#1b150f;border:2px solid rgba(255,255,255,.3);cursor:pointer;background-size:cover;background-position:center}
 
 .view{display:none;flex:1;min-height:0;animation:fadeUp .6s cubic-bezier(.2,.7,.2,1) both}
 .view.on{display:flex;flex-direction:column}
@@ -1203,7 +1203,7 @@ login();cashback();go('home');loadSamples();
 const FB_CONFIG={apiKey:"AIzaSyBwbr5eeeYp8_mdIwb9GVAxL22acQIOdag",authDomain:"tonera-studio.firebaseapp.com",projectId:"tonera-studio",storageBucket:"tonera-studio.firebasestorage.app",messagingSenderId:"101382575344",appId:"1:101382575344:web:7080f63abdfb30ad59de35",measurementId:"G-ZE2VJ76GBM"};
 let fbAuth=null,fbDb=null,fbUser=null,syncTimer=null,lastSyncAt=0;
 function fbReady(){return !!FB_CONFIG&&typeof firebase!='undefined'&&location.protocol.indexOf('http')==0}
-function fbInit(){const av=$('avatar');if(av)av.onclick=()=>go('settings');if(!fbReady()){renderAccount();return}
+function fbInit(){const av=$('avatar');if(av)av.onclick=()=>openAccount();if(!fbReady()){renderAccount();return}
  try{if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);fbAuth=firebase.auth();fbDb=firebase.firestore();
  fbAuth.onAuthStateChanged(u=>{fbUser=u;renderAccount();if(u)cloudPull(true)})}catch(e){renderAccount()}}
 function decideSync(localAt,cloudAt){if(cloudAt==null)return 'upload';if(!localAt)return 'download';return cloudAt>localAt?'download':localAt>cloudAt?'upload':'none'}
@@ -1216,16 +1216,27 @@ async function cloudPull(auto){if(!fbUser||!fbDb)return;try{const snap=await clo
  if(act=='download'){S=Object.assign(def(),JSON.parse(d.data));S.set=Object.assign(def().set,S.set);localStorage.setItem(KEY,JSON.stringify(S));toast('クラウドの進行データを読み込みました');setTimeout(()=>location.reload(),600)}
  else if(act=='upload'){cloudPush();if(!auto)toast('クラウドへ保存しました')}
  else if(!auto)toast('クラウドと一致しています')}catch(e){if(!auto)toast('同期に失敗しました')}}
-function fbLogin(){if(!fbReady()){toast('アカウント機能は準備中です');return}fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>toast('ログインに失敗しました'))}
+function fbLogin(){if(!fbReady()){toast('アカウント機能は準備中です');return}fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(()=>{toast('ログインしました');openAccount()}).catch(()=>toast('ログインに失敗しました'))}
 function fbLogout(){if(fbAuth)fbAuth.signOut()}
 function renderAccount(){const box=$('acctBox'),av=$('avatar');
- if(av){av.textContent=fbUser?((fbUser.displayName||fbUser.email||'T')[0].toUpperCase()):'H';av.title=fbUser?('ログイン中：'+(fbUser.email||'')):'アカウント'}
+ if(av){if(fbUser&&fbUser.photoURL){av.style.backgroundImage='url('+fbUser.photoURL+')';av.textContent=''}else{av.style.backgroundImage='';av.textContent=fbUser?((fbUser.displayName||fbUser.email||'T')[0].toUpperCase()):'H'}av.title=fbUser?('ログイン中：'+(fbUser.email||'')):'アカウント'}
  if(!box)return;
  if(!FB_CONFIG){box.innerHTML='<span class="h-sub">準備中（接続設定待ち）</span>';return}
  if(!fbReady()){box.innerHTML='<span class="h-sub">Web版でのみ利用できます</span>';return}
  if(!fbUser){box.innerHTML='<button class="cta" id="acLogin">Googleでログイン</button>';$('acLogin').onclick=fbLogin;return}
  box.innerHTML='<span class="h-sub">'+(fbUser.displayName||fbUser.email||'')+' でログイン中'+(lastSyncAt?' ・ 同期済み '+new Date(lastSyncAt).toLocaleTimeString():'')+'</span><button class="ghost" id="acSync">今すぐ同期</button><button class="ghost" id="acOut">ログアウト</button>';
  $('acSync').onclick=()=>cloudPull(false);$('acOut').onclick=fbLogout}
+function openAccount(){let body='';
+ if(!FB_CONFIG)body='<div class="h-sub">アカウント機能は準備中です（接続設定待ち）。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>';
+ else if(!fbReady())body='<div class="h-sub">アカウントはWeb版でのみ利用できます。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>';
+ else if(!fbUser)body='<div class="h-sub">ログインすると進行データをクラウドに保存でき、別のPCでも続きから遊べます。データは自分のアカウント専用の領域に保存されます。</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="cta" id="acLogin2">Googleでログイン</button></div>';
+ else body='<div class="h-sub">'+(fbUser.displayName||'')+'（'+(fbUser.email||'')+'）でログイン中。'+(lastSyncAt?'最終同期：'+new Date(lastSyncAt).toLocaleString():'まだ同期していません。')+'</div><div class="mbtns"><button class="ghost" id="mClose">閉じる</button><button class="ghost" id="acOut2">ログアウト</button><button class="cta" id="acSync2">今すぐ同期</button></div>';
+ $('rBox').innerHTML='<div class="label">ACCOUNT</div><div style="font:700 24px \'Noto Sans JP\';margin:8px 0 10px">アカウント</div>'+body;
+ $('result').classList.add('on');
+ const c=$('mClose');if(c)c.onclick=()=>$('result').classList.remove('on');
+ const l2=$('acLogin2');if(l2)l2.onclick=()=>{$('result').classList.remove('on');fbLogin()};
+ const s2=$('acSync2');if(s2)s2.onclick=async()=>{await cloudPull(false);openAccount()};
+ const o2=$('acOut2');if(o2)o2.onclick=()=>{fbLogout();$('result').classList.remove('on');toast('ログアウトしました')}}
 fbInit();
 
 </script>
