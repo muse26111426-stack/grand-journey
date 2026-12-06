@@ -867,7 +867,7 @@ function click(hi,when,vol){const a=audio(),t=Math.max(a.currentTime,when||0),v=
 
 /* ===================== INPUT ===================== */
 const held=new Set();
-function noteOn(m,v,src){tone(m,v,0);held.add(m);sfNote(m);if(P&&P.opt&&P.opt.rec&&P.started&&!P.waiting){P.recOn=P.recOn||{};if(!P.recOn[m])P.recOn[m]={t:Math.max(0,P.beat),v:v||100}}if(P)P.onNote(m,v,src)}
+function noteOn(m,v,src){if(view=='settings'&&!P)return;tone(m,v,0);held.add(m);sfNote(m);if(P&&P.opt&&P.opt.rec&&P.started&&!P.waiting){P.recOn=P.recOn||{};if(!P.recOn[m])P.recOn[m]={t:Math.max(0,P.beat),v:v||100}}if(P)P.onNote(m,v,src)}
 function recPush(m,r,beat){(P.recEvents=P.recEvents||[]).push({t:r.t,m:+m,d:Math.max(.06,beat-r.t),v:r.v,h:+m>=60?'R':'L'})}
 function recPedalHook(down){if(!P||!P.opt||!P.opt.rec||!P.started||P.waiting)return;(P.recPedals=P.recPedals||[]).push({t:Math.max(0,P.beat),down:down?1:0});if(!down&&P.recHeld){Object.keys(P.recHeld).forEach(m=>recPush(m,P.recHeld[m],P.beat));P.recHeld={}}}
 function noteOff(m){if(P&&P.opt&&P.opt.rec&&P.recOn&&P.recOn[m]){const r=P.recOn[m];delete P.recOn[m];if(pedalDown){P.recHeld=P.recHeld||{};if(P.recHeld[m])recPush(m,P.recHeld[m],P.beat);P.recHeld[m]=r}else recPush(m,r,P.beat)}held.delete(m);dampNote(m)}
@@ -879,7 +879,7 @@ function bindMidi(){if(!midiAcc)return;const sel=$('sMidi');const names=[];let f
  $('mdot').classList.toggle('ok',!!first);$('mname').textContent=first||'未接続'}
 $('sMidi').onchange=e=>{S.set.midi=e.target.value;save();bindMidi()};
 const PCK='awsedftgyhujkolp;';let pcOct=0;const pcHeld={};
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey)return;const tg=e.target;if(tg&&(tg.tagName=='INPUT'||tg.tagName=='TEXTAREA'||tg.tagName=='SELECT'))return;if(view=='settings')return;const k=e.key.toLowerCase();
  if(P&&k=='escape'){quitPlay();return}
  if(k=='z'){pcOct=Math.max(-2,pcOct-1);toast('PCキー 基準 C'+(4+pcOct));return}if(k=='x'){pcOct=Math.min(2,pcOct+1);toast('PCキー 基準 C'+(4+pcOct));return}
  const i=PCK.indexOf(k);if(i<0||pcHeld[k])return;pcHeld[k]=1;noteOn(60+12*pcOct+i,90,'pc');e.preventDefault()});
