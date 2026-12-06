@@ -361,6 +361,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
         <div class="opt-row" id="dTempo"></div>
         <button class="cta" id="dGo">道場を始める<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         <button class="ghost" id="dDemo" style="margin-top:10px">▶ お手本を聴く</button>
+        <div id="dSugg" style="margin-top:14px"></div>
         <div class="label" style="margin-top:24px">TEMPO LADDER ・ 目標 108 で初習得ボーナス 100P</div>
         <div class="ladder" id="ladder"></div>
         <div class="parts"><div><b>第1部 1-20</b>準備運動</div><div><b>第2部 21-43</b>音階・アルペジオ</div><div><b>第3部 44-60</b>最高難度</div></div>
@@ -726,19 +727,35 @@ function pickMode(l){const s=L(l.id),test=s.clearDate&&!s.mastered&&s.clearDate<
  <div class="mbtns"><button class="ghost" id="mClose">閉じる</button></div>`;
  $('result').classList.add('on');$('mClose').onclick=()=>$('result').classList.remove('on');
  $('rBox').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{$('result').classList.remove('on');startLesson(l,b.dataset.m,{test:test&&b.dataset.m=='rhythm'})})}
-let dHand='R',dTempo=40,dNo=1;const LADDER=[40,50,60,72,84,96,108];
+let dHand=(S.hanon.set&&S.hanon.set.hand)||'R',dTempo=(S.hanon.set&&S.hanon.set.tempo)||40,dNo=(S.hanon.set&&S.hanon.set.no)||1;const LADDER=[40,50,60,72,84,96,108];
+function saveDojoSet(){S.hanon.set={hand:dHand,tempo:dTempo,no:dNo};save()}
 function renderDojo(){$('dojoDaily').textContent=S.hanon.daily==today()?'本日のデイリー 完了':'本日のデイリー +10P';
  $('dHand').innerHTML=[['R','右手'],['L','左手'],['B','両手ユニゾン']].map(h=>`<button class="ghost ${dHand==h[0]?'sel':''}" data-h="${h[0]}">${h[1]}</button>`).join('');
  $('dTempo').innerHTML=LADDER.map(t=>`<button class="ghost ${dTempo==t?'sel':''}" data-t="${t}">${t}</button>`).join('');
- $('dHand').querySelectorAll('button').forEach(b=>b.onclick=()=>{dHand=b.dataset.h;renderDojo()});
- $('dTempo').querySelectorAll('button').forEach(b=>b.onclick=()=>{dTempo=+b.dataset.t;renderDojo()});
+ $('dHand').querySelectorAll('button').forEach(b=>b.onclick=()=>{dHand=b.dataset.h;saveDojoSet();renderDojo()});
+ $('dTempo').querySelectorAll('button').forEach(b=>b.onclick=()=>{dTempo=+b.dataset.t;saveDojoSet();renderDojo()});
  $('dNo').innerHTML=Array.from({length:20},(_,i)=>i+1).map(n=>`<button class="ghost ${dNo==n?'sel':''}" data-n="${n}">${n}</button>`).join('');
- $('dNo').querySelectorAll('button').forEach(b=>b.onclick=()=>{dNo=+b.dataset.n;renderDojo()});
+ $('dNo').querySelectorAll('button').forEach(b=>b.onclick=()=>{dNo=+b.dataset.n;saveDojoSet();renderDojo()});
  $('dNoLabel').textContent='No. '+String(dNo).padStart(2,'0')+' ・ 第1部';
  $('dDesc').textContent=dNo==1?'「ドミファソラソファミ」の8音セルを1音ずつずらして上行・下行する。':'セルパターンを1音ずつずらしながら、2オクターブを上行・下行する準備運動。';
  $('ladder').innerHTML=LADDER.map(t=>`<div class="${S.hanon.ladder[t]?'ok':''}">♩=${t}</div>`).join('');
  $('dbE').innerHTML=S.hanon.bestE??'--';$('dbT').innerHTML=S.hanon.bestT!=null?`±${S.hanon.bestT}<small>ms</small>`:'--';
+ const _sg=hanonSuggest(),_rc=hanonRecent();
+ $('dSugg').innerHTML=_sg?'<div style="border:1px solid rgba(216,178,122,.4);background:rgba(216,178,122,.08);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center"><div style="flex:1;font-size:13px;line-height:1.6"><b style="color:#d8b27a">提案</b>　'+_sg.text+'</div><button class="cta" id="dApply" style="flex:none;padding:8px 16px">適用</button></div>':(_rc.length?'<div class="h-sub">直近の平均正確さ '+Math.round(_rc.reduce((a,x)=>a+x.acc,0)/_rc.length)+'%（安定したら次の提案が出ます）</div>':'');
+ if(_sg)$('dApply').onclick=applyHanonSugg;
  $('dGo').onclick=startHanon;$('dDemo').onclick=demoHanon;drawChart($('chart'),S.hanon.hist.slice(-20).map(h=>h.e??null),100)}
+function hanonRecent(){const h=(S.hanon.hist||[]).filter(x=>x.acc!=null);const same=h.filter(x=>x.bpm==dTempo&&x.hand==dHand&&x.no==dNo);return (same.length?same:h).slice(-3)}
+function hanonSuggest(){const recent=hanonRecent();if(!recent.length)return null;
+ const avg=recent.reduce((a,x)=>a+x.acc,0)/recent.length,ti=LADDER.indexOf(dTempo);
+ if(avg>=90&&(recent.length>=2||avg>=95)){
+  if(dHand=='R'&&dTempo>=60)return{text:'右手は安定してきた。次は左手（♩='+LADDER[Math.max(0,ti-1)]+'）で同じ番号をやってみよう。',apply:{hand:'L',tempo:LADDER[Math.max(0,ti-1)]}};
+  if(dHand=='L'&&dTempo>=60)return{text:'左手も安定。両手ユニゾン（♩='+LADDER[Math.max(0,ti-1)]+'）に進もう。',apply:{hand:'B',tempo:LADDER[Math.max(0,ti-1)]}};
+  if(dTempo<108)return{text:'この速度は安定してきた。次は ♩='+LADDER[ti+1]+' に上げてみよう。',apply:{tempo:LADDER[ti+1]}};
+  if(dHand=='B'&&dNo<20)return{text:'この番号は仕上がった。次の'+(dNo+1)+'番へ進もう（右手・♩=40から）。',apply:{no:dNo+1,hand:'R',tempo:40}};
+  return null}
+ if(avg<65&&recent.length>=2&&ti>0)return{text:'少し速いみたい。♩='+LADDER[ti-1]+' に落として粒を揃えよう。',apply:{tempo:LADDER[ti-1]}};
+ return null}
+function applyHanonSugg(){const s=hanonSuggest();if(!s)return;if(s.apply.tempo)dTempo=s.apply.tempo;if(s.apply.hand)dHand=s.apply.hand;if(s.apply.no)dNo=s.apply.no;saveDojoSet();renderDojo();toast('提案を適用した')}
 function drawChart(c,vals,max){const r=devicePixelRatio,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);x.clearRect(0,0,w,h);
  x.strokeStyle='rgba(255,255,255,.08)';for(let i=0;i<=4;i++){x.beginPath();x.moveTo(0,h*i/4+.5);x.lineTo(w,h*i/4+.5);x.stroke()}
  const pts=vals.map((v,i)=>v==null?null:[vals.length<2?w/2:i*(w-10)/(vals.length-1)+5,h-6-(v/max)*(h-14)]).filter(Boolean);
@@ -1142,8 +1159,8 @@ function finish(){const p=P;P=null;const ms=performance.now()-p.t0;resetPlayUI()
    if(tsd!=null&&(S.hanon.bestT==null||tsd<S.hanon.bestT)){if(S.hanon.bestT!=null)earn.push(['タイミング 自己ベスト更新',15]);S.hanon.bestT=tsd}
    if(st>=2){const prevMax=Math.max(0,...Object.keys(S.hanon.ladder).map(Number));if(!S.hanon.ladder[p.song.bpm]){S.hanon.ladder[p.song.bpm]=1;if(p.song.bpm>prevMax&&prevMax)earn.push(['テンポ更新 ♩='+p.song.bpm,15])}
     if(p.song.bpm>=108&&!S.hanon.tempoBonus){S.hanon.tempoBonus=true;earn.push(['第1部 目標テンポ初習得',100])}}}
-  S.hanon.hist.push({d,e:even,t:tsd,acc:Math.round(acc)});statAdd('hanon',1);msg=even==null?'粒の揃いはMIDI鍵盤で計測される':`粒の揃い ${even} ／ タイミング ±${tsd??'--'}ms`;
-  showResult(p,st,acc,earn,msg);return}
+  S.hanon.hist.push({d,e:even,t:tsd,acc:Math.round(acc),bpm:dTempo,hand:dHand,no:dNo});statAdd('hanon',1);msg=even==null?'粒の揃いはMIDI鍵盤で計測される':`粒の揃い ${even} ／ タイミング ±${tsd??'--'}ms`;
+  const _sg=hanonSuggest();if(_sg)msg+=' '+_sg.text;showResult(p,st,acc,earn,msg);return}
  if(p.mode=='expr'){showExpr(p);return}
  const l=p.song.lesson;if(!l||l.free){showResult(p,st,acc,earn,'ライブラリ練習');return}
  const s=L(l.id),G=GRADES[l.g];
