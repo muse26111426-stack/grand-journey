@@ -275,7 +275,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
   <nav class="nav" id="nav">
     <button data-v="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>HOME</button>
     <button data-v="journey"><svg class="i" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>JOURNEY</button>
-    <button data-v="dojo"><svg class="i" viewBox="0 0 24 24"><path d="M4 18h16M6 18V8M10 18V6M14 18V9M18 18V5"/></svg>DOJO</button>
+    <button data-v="dojo"><svg class="i" viewBox="0 0 24 24"><path d="M4 18h16M6 18V8M10 18V6M14 18V9M18 18V5"/></svg>HANON ROOM</button>
     <button data-v="library"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>LIBRARY</button>
     <button data-v="shop"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h16l-1.5 12h-13z"/><path d="M8 8a4 4 0 018 0"/></svg>SHOP</button>
     <button data-v="records"><svg class="i" viewBox="0 0 24 24"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-11"/></svg>RECORDS</button>
@@ -315,12 +315,12 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
       </div>
       <div class="right">
         <div class="glass card-r dojo-c">
-          <div class="label">HANON DOJO</div>
+          <div class="label">HANON ROOM</div>
           <h3>No. 01</h3>
           <div style="font-size:12px;color:var(--sub)" id="dTask"></div>
           <div class="meter"><div><b id="dEven">--</b><span>粒の揃い</span></div><div><b id="dTime">--</b><span>タイミング</span></div></div>
           <div class="spark" id="spark"></div>
-          <button class="link" data-go="dojo">道場に入る<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <button class="link" data-go="dojo">ハノンルームに入る<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         </div>
         <div class="glass card-r north">
           <div class="label">NORTH STAR</div>
@@ -347,7 +347,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
   </section>
 
   <section class="view" id="v-dojo">
-    <div class="jhead"><div><div class="label">HANON DOJO</div><div class="h-title">ハノン道場</div><div class="h-sub">毎日の冒頭に。音の粒とタイミングを数字で磨く。</div></div><div class="chip gold" id="dojoDaily"></div></div>
+    <div class="jhead"><div><div class="label">HANON ROOM</div><div class="h-title">ハノンルーム</div><div class="h-sub">毎日の冒頭に。音の粒とタイミングを数字で磨く。</div></div><div class="chip gold" id="dojoDaily"></div></div>
     <div class="dojo">
       <div class="glass panel scroll">
         <div class="label" id="dNoLabel">No. 01 ・ 第1部</div>
@@ -359,7 +359,7 @@ select{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);
         <div class="opt-row" id="dHand"></div>
         <div class="label">TEMPO（16分音符のエクササイズ）</div>
         <div class="opt-row" id="dTempo"></div>
-        <button class="cta" id="dGo">道場を始める<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="cta" id="dGo">ハノンルームを始める<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         <button class="ghost" id="dDemo" style="margin-top:10px">▶ お手本を聴く</button>
         <div id="dSugg" style="margin-top:14px"></div>
         <div class="label" style="margin-top:24px">TEMPO LADDER ・ 目標 108 で初習得ボーナス 100P</div>
@@ -676,8 +676,8 @@ function devTest3(l){const s=L(l.id);s.stars=3;s.best=Math.max(s.best,100);if(!s
 function devT3Next(){const t=LESSONS.find(l=>!L(l.id).mastered&&isUnlocked(l))||LESSONS.find(l=>!L(l.id).mastered);if(!t){toast('全レッスンがテスト★3扱い済みです');return}devTest3(t);afterProgress();save();toast('開発者用：「'+t.title+'」をテストモード★3扱いにした（ポイントなし）')}
 function devT3All(){LESSONS.forEach(devTest3);afterProgress();save();toast('開発者用：全レッスンをテストモード★3扱いにした（ポイントなし）')}
 function session(){const hd=S.hanon.daily==today(),due=testsDue(),nx=nextLesson();
- const steps=[['ハノン道場',hd],[due.length?'習得テスト '+due.length:'習得テスト',due.length==0],['新規レッスン',!nx]];
- let act;if(!hd)act={k:'dojo',t:'ハノン道場 No.01',m:'毎日の準備運動 ・ 約2分'};else if(due.length)act={k:'test',l:due[0],t:due[0].title,m:'習得テスト ・ テストモード ★3 で合格'};else if(nx)act={k:'lesson',l:nx,t:nx.title,m:`G${nx.g} ・ ${nx.meta}`};else{const r=LESSONS.filter(isUnlocked).sort((a,b)=>L(a.id).stars-L(b.id).stars)[0];act={k:'review',l:r,t:r.title,m:'復習 ・ ★を伸ばそう'}}
+ const steps=[['ハノンルーム',hd],[due.length?'習得テスト '+due.length:'習得テスト',due.length==0],['新規レッスン',!nx]];
+ let act;if(!hd)act={k:'dojo',t:'ハノンルーム No.01',m:'毎日の準備運動 ・ 約2分'};else if(due.length)act={k:'test',l:due[0],t:due[0].title,m:'習得テスト ・ テストモード ★3 で合格'};else if(nx)act={k:'lesson',l:nx,t:nx.title,m:`G${nx.g} ・ ${nx.meta}`};else{const r=LESSONS.filter(isUnlocked).sort((a,b)=>L(a.id).stars-L(b.id).stars)[0];act={k:'review',l:r,t:r.title,m:'復習 ・ ★を伸ばそう'}}
  return{steps,act,cur:steps.findIndex(s=>!s[1])}}
 function renderHome(){const h=new Date().getHours();$('greet').textContent=h<11?'おはよう、旅を始めよう。':h<18?'今日も、旅を続けよう。':'夜の一曲を、静かに。';
  $('roomLine').textContent=`${ROOMS[effRoom()].name} ― ${ROOMS[effRoom()].sub}`;
@@ -759,7 +759,7 @@ function applyHanonSugg(){const s=hanonSuggest();if(!s)return;if(s.apply.tempo)d
 function drawChart(c,vals,max){const r=devicePixelRatio,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);x.clearRect(0,0,w,h);
  x.strokeStyle='rgba(255,255,255,.08)';for(let i=0;i<=4;i++){x.beginPath();x.moveTo(0,h*i/4+.5);x.lineTo(w,h*i/4+.5);x.stroke()}
  const pts=vals.map((v,i)=>v==null?null:[vals.length<2?w/2:i*(w-10)/(vals.length-1)+5,h-6-(v/max)*(h-14)]).filter(Boolean);
- if(!pts.length){x.fillStyle='rgba(244,239,231,.4)';x.font='12px Noto Sans JP';x.fillText('MIDI鍵盤で道場をプレイすると記録される',10,h/2);return}
+ if(!pts.length){x.fillStyle='rgba(244,239,231,.4)';x.font='12px Noto Sans JP';x.fillText('MIDI鍵盤でハノンルームをプレイすると記録される',10,h/2);return}
  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(216,178,122,.35)');g.addColorStop(1,'rgba(216,178,122,0)');
  x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.lineTo(pts.at(-1)[0],h);x.lineTo(pts[0][0],h);x.fillStyle=g;x.fill();
  x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.strokeStyle='#d8b27a';x.lineWidth=2;x.stroke();pts.forEach(p=>{x.beginPath();x.arc(...p,3,0,7);x.fillStyle='#f0d4a2';x.fill()})}
@@ -936,7 +936,7 @@ function startPlay(song,mode,opt){audio();if(ac.state=='suspended')ac.resume();
    updHud()}};
  P.autoPedal=mode=='demo'&&!(opt&&(opt.hanon||opt.noAutoPedal));P.paused=false;
  $('play').classList.add('on');$('pTitle').textContent=song.title;
- $('pMode').textContent=(opt.hanon?'HANON DOJO':opt.test?'MASTERY TEST':opt.skip!=null?'SKIP TEST':mode=='learn'?'LEARN MODE':mode=='free'?'FREE MODE':mode=='expr'?'EXPRESSION MODE':'TEST MODE');
+ $('pMode').textContent=(opt.hanon?'HANON ROOM':opt.test?'MASTERY TEST':opt.skip!=null?'SKIP TEST':mode=='learn'?'LEARN MODE':mode=='free'?'FREE MODE':mode=='expr'?'EXPRESSION MODE':'TEST MODE');
  const tm=opt.hanon||opt.test||opt.skip!=null||opt.lockTempo?[]:[.5,.75,1];$('pTempo').innerHTML=tm.map(t=>`<button class="ghost ${t==1?'sel':''}" data-t="${t}">${t*100}%</button>`).join('');
  $('pTempo').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;$('pTempo').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x==b));if(P.started&&!P.waiting&&(P.mode=='demo'||P.mode=='free'))setPlayTempo(t);else{P.tempo=t;updReady()}});
  $('pScoreL').textContent=mode=='learn'?'MISTAKES':mode=='score'?'SCORE':mode=='free'?'NO SCORE':mode=='expr'?'AVG TEMPO':'COMBO';$('cd').textContent='';syncMetroUI();
@@ -1313,8 +1313,8 @@ const MEDALS=[
  {id:'sf10',name:'ソルフェージュ 10回プレイ',pts:50,cur:()=>S.stats.solfege,goal:()=>10},
  {id:'sf50',name:'ソルフェージュ 50回プレイ',pts:200,cur:()=>S.stats.solfege,goal:()=>50},
  {id:'sf100',name:'ソルフェージュ 100回プレイ',pts:500,cur:()=>S.stats.solfege,goal:()=>100},
- {id:'hn10',name:'ハノン道場 10回',pts:50,cur:()=>S.stats.hanon,goal:()=>10},
- {id:'hn50',name:'ハノン道場 50回',pts:200,cur:()=>S.stats.hanon,goal:()=>50},
+ {id:'hn10',name:'ハノンルーム 10回',pts:50,cur:()=>S.stats.hanon,goal:()=>10},
+ {id:'hn50',name:'ハノンルーム 50回',pts:200,cur:()=>S.stats.hanon,goal:()=>50},
  {id:'lp50',name:'レッスン通算 50回プレイ',pts:100,cur:totPlays,goal:()=>50},
  {id:'lp200',name:'レッスン通算 200回プレイ',pts:400,cur:totPlays,goal:()=>200},
  {id:'st3',name:'連続ログイン 3日',pts:50,cur:()=>S.stats.bestStreak,goal:()=>3},
