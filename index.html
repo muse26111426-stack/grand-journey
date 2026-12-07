@@ -832,6 +832,7 @@ function audio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)
  const conv=ac.createConvolver();conv.buffer=ir;const wet=ac.createGain();wet.gain.value=.15;master.connect(conv);conv.connect(wet);wet.connect(comp);
  noiseBuf=ac.createBuffer(1,Math.floor(ac.sampleRate*.05),ac.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*(1-i/nd.length)**1.5}
  master.gain.value=S.set.vol;if(ac.state=='suspended')ac.resume();return ac}
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{try{audio();if(ac&&ac.state=='suspended')ac.resume()}catch(e){}},{passive:true}));
 /* ===== Piano samples: Salamander Grand Piano (Alexander Holm), CC BY 3.0 =====
    Self-hosted under samples/ (anchor notes every 3 semitones, pitch-shifted to cover all keys);
    the tonejs.github.io mirror is kept as a fallback (and is used directly for file:// opens).
@@ -885,7 +886,7 @@ function click(hi,when,vol){const a=audio(),t=Math.max(a.currentTime,when||0),v=
 
 /* ===================== INPUT ===================== */
 const held=new Set();
-function noteOn(m,v,src){if(view=='settings'&&!P)return;tone(m,v,0);held.add(m);sfNote(m);if(P&&P.opt&&P.opt.rec&&P.started&&!P.waiting){P.recOn=P.recOn||{};if(!P.recOn[m])P.recOn[m]={t:Math.max(0,P.beat),v:v||100}}if(P)P.onNote(m,v,src)}
+function noteOn(m,v,src){if(ac&&ac.state=='suspended')ac.resume();if(view=='settings'&&!P)return;tone(m,v,0);held.add(m);sfNote(m);if(P&&P.opt&&P.opt.rec&&P.started&&!P.waiting){P.recOn=P.recOn||{};if(!P.recOn[m])P.recOn[m]={t:Math.max(0,P.beat),v:v||100}}if(P)P.onNote(m,v,src)}
 function recPush(m,r,beat){(P.recEvents=P.recEvents||[]).push({t:r.t,m:+m,d:Math.max(.06,beat-r.t),v:r.v,h:+m>=60?'R':'L'})}
 function recPedalHook(down){if(!P||!P.opt||!P.opt.rec||!P.started||P.waiting)return;(P.recPedals=P.recPedals||[]).push({t:Math.max(0,P.beat),down:down?1:0});if(!down&&P.recHeld){Object.keys(P.recHeld).forEach(m=>recPush(m,P.recHeld[m],P.beat));P.recHeld={}}}
 function noteOff(m){if(P&&P.opt&&P.opt.rec&&P.recOn&&P.recOn[m]){const r=P.recOn[m];delete P.recOn[m];if(pedalDown){P.recHeld=P.recHeld||{};if(P.recHeld[m])recPush(m,P.recHeld[m],P.beat);P.recHeld[m]=r}else recPush(m,r,P.beat)}held.delete(m);dampNote(m)}
@@ -936,7 +937,7 @@ function startPlay(song,mode,opt){audio();if(ac.state=='suspended')ac.resume();
     else{if(SC){this.combo=0;this.stray++}else this.wrong++;this.keyFx[m].ok=false}}
    updHud()}};
  P.autoPedal=mode=='demo'&&!(opt&&(opt.hanon||opt.noAutoPedal));P.paused=false;
- $('play').classList.add('on');$('pTitle').textContent=song.title;
+ $('play').classList.add('on');setTimeout(()=>{if(ac&&ac.state!='running')toast('音が有効になっていません。画面を一度クリックすると音が出ます')},400);$('pTitle').textContent=song.title;
  $('pMode').textContent=(opt.hanon?'HANON ROOM':opt.test?'MASTERY TEST':opt.skip!=null?'SKIP TEST':mode=='learn'?'LEARN MODE':mode=='free'?'FREE MODE':mode=='expr'?'EXPRESSION MODE':'TEST MODE');
  const tm=opt.hanon||opt.test||opt.skip!=null||opt.lockTempo?[]:[.5,.75,1];$('pTempo').innerHTML=tm.map(t=>`<button class="ghost ${t==1?'sel':''}" data-t="${t}">${t*100}%</button>`).join('');
  $('pTempo').querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;$('pTempo').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x==b));if(P.started&&!P.waiting&&(P.mode=='demo'||P.mode=='free'))setPlayTempo(t);else{P.tempo=t;updReady()}});
